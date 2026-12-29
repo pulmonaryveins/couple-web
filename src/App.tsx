@@ -1,6 +1,77 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { getKV } from './db'
+import { AppCtx, useProfile, useSettings, wordsFor, type FormState, type Route } from './store'
+import { Icon } from './ui'
+import { Onboarding } from './screens/Onboarding'
+import { Home } from './screens/Home'
+import { Sheet } from './screens/Sheet'
 import Checks from './Checks'
 
-// Temporary until the real screens land in the next commit.
+const TABS = [
+  ['home', 'Home', Icon.home],
+  ['notes', 'Notes', Icon.notes],
+  ['add', 'Add', Icon.add],
+  ['dates', 'Dates', Icon.dates],
+  ['ask', 'Ask', Icon.ask],
+] as const
+
+// Which tab is lit for screens that aren't tabs.
+const TAB_OF: Partial<Record<Route['name'], Route['name']>> = { settings: 'home', brief: 'dates' }
+
 export default function App() {
-  return <Checks onBack={() => {}} />
+  const onboarded = useLiveQuery(() => getKV('onboarded', false), [])
+  const settings = useSettings()
+  const profile = useProfile()
+  const [route, setRoute] = useState<Route>({ name: 'home' })
+  const [form, setForm] = useState<FormState | null>(null)
+  const [toast, setToast] = useState('')
+  const timer = useRef<number>(undefined)
+  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
+
+  const say = (text: string) => {
+    clearTimeout(timer.current)
+    setToast(text)
+    timer.current = window.setTimeout(() => setToast(''), 2600)
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  if (onboarded === undefined) return null
+  const ctx = { go: (r: Route) => { setRoute(r); setToast('') }, say, openForm: setForm, route, settings, profile, w: wordsFor(settings) }
+  if (!onboarded) return <AppCtx.Provider value={ctx}><div className="app"><Onboarding /></div></AppCtx.Provider>
+  if (route.name === 'checks') return <div className="app"><Checks onBack={() => setRoute({ name: 'settings' })} /></div>
+
+  const lit = route.name === 'note' ? route.from : TAB_OF[route.name] ?? route.name
+  const screens: Partial<Record<Route['name'], ReactNode>> = {
+    home: <Home />,
+  }
+
+  return (
+    <AppCtx.Provider value={ctx}>
+      <div className="app">
+        {screens[route.name] ?? <Soon />}
+        <nav className="tabbar" aria-label="Main">
+          {TABS.map(([name, label, icon]) => (
+            <button key={name} aria-current={lit === name ? 'page' : undefined} onClick={() => ctx.go({ name } as Route)}>{icon}{label}</button>
+          ))}
+        </nav>
+        {toast && <div role="status" className="toast">{toast}</div>}
+        {needRefresh && !toast && (
+          <div role="status" className="toast"><span>New version ready</span><button onClick={() => updateServiceWorker(true)}>Reload</button></div>
+        )}
+        {form && <Sheet form={form} onClose={() => setForm(null)} />}
+      </div>
+    </AppCtx.Provider>
+  )
+}
+
+// ponytail: placeholder for screens still being built in this series of commits.
+function Soon() {
+  return (
+    <main className="screen">
+      <h1 className="h1">Coming next</h1>
+      <p className="muted">This screen is still being built.</p>
+    </main>
+  )
 }

@@ -3,6 +3,7 @@ import jsQR from 'jsqr'
 import './checks.css'
 import { db, getKV, setKV, type Photo } from './checksDb'
 import { buildIcs } from './ics'
+import { shrink } from './lib/photos'
 import { AI_CASES, score, type AiResult } from './aiTest'
 
 const isStandalone = () =>
@@ -169,25 +170,6 @@ function Qr() {
       {error && <p className="status no">{error}</p>}
     </section>
   )
-}
-
-async function shrink(file: File, max = 1600): Promise<Omit<Photo, 'id' | 'createdAt'>> {
-  // Loading through <img> handles HEIC and rotation on iPhone. Re-encoding drops location data.
-  const url = URL.createObjectURL(file)
-  try {
-    const img = new Image()
-    img.src = url
-    await img.decode()
-    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(img.naturalWidth * scale)
-    canvas.height = Math.round(img.naturalHeight * scale)
-    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('encode failed'))), 'image/jpeg', 0.85))
-    return { blob, width: canvas.width, height: canvas.height }
-  } finally {
-    URL.revokeObjectURL(url)
-  }
 }
 
 function Photos() {
