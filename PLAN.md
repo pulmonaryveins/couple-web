@@ -302,6 +302,12 @@ interface SharedProfile { name: string; photoId?: string; status?: string; allow
 - After 30 days offline, or after pairing again, each phone sends a `snapshot` of all its shared items. The receiver **replaces** its partner tables with the snapshot, so anything missing from it is deleted.
 - Sync when the app opens, when something changes and when the connection returns. iPhone web apps can't be relied on to sync in the background.
 
+**As built (milestone 3).** Simpler than the design above, same guarantees for two phones:
+- One relay token per mailbox (derived with HKDF), two queues (`q:<id>:A`, `q:<id>:B`). AAD is `mailbox|sender|message id`.
+- Every change sends a full `snap` of the sender's shared items with a growing `seq`; the receiver replaces its partner tables and ignores any lower `seq`. That covers removals, unsharing and late old messages without removal records. Upgrade to per-item deltas if shared data grows large.
+- Photos go once each as `photo` messages (over 800 KB are skipped for now). `unpair` tells the other phone to drop partner data and delete the mailbox.
+- Partner notes are never sent to AI.
+
 **Simpler first version (optional, milestone 3a).** Before building the relay, a "Send to partner" button can save the encrypted `snapshot` as a file. The partner gets it by AirDrop and opens it from the app with "Import from partner". Pairing by QR still sets up the key. No server is needed. If this is enough in daily use, the relay can wait.
 
 **Unpairing:** delete the key and all partner items on this phone, send `unpair`, and delete the mailbox. The other phone does the same when it next connects.
@@ -428,12 +434,12 @@ interface SharedProfile { name: string; photoId?: string; status?: string; allow
 **Done when:** yearly days (including 29 February), month changes and time zones are tested, and events appear correctly on a real iPhone.
 
 ### 3. Pairing and sharing
-- [ ] QR pairing and encryption.
-- [ ] 3a (optional): send and import an encrypted snapshot file by AirDrop.
-- [ ] 3b: relay with one mailbox for each direction, revisions, removal records and snapshots.
-- [ ] Only me / Shared controls and partner tabs.
-- [ ] Profile, status, photos and unpairing.
-- [ ] Automated tests for every rule in section 4.
+- [x] QR pairing and encryption.
+- [ ] 3a (optional): send and import an encrypted snapshot file by AirDrop. Skipped: the relay was built.
+- [x] 3b: relay with two queues and full snapshots (see "As built" in section 8).
+- [x] Only me / Shared controls and partner tabs.
+- [x] Profile, status, photos and unpairing.
+- [x] Automated tests for the sync rules (shared only, named fields only, extra fields refused, no plaintext on the relay). Not yet tested on two real phones.
 
 **Done when:** two real phones sync after being offline, an item removed while offline disappears on the other phone, a late old message never brings an item back, a test confirms the relay never receives readable text, and private fields never appear in outgoing data.
 

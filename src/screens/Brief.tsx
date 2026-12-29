@@ -9,7 +9,8 @@ import type { Note } from '../types'
 export function Brief() {
   const { go, w } = useApp()
   const notes = useLiveQuery(allNotes, []) ?? []
-  const next = useLiveQuery(() => db.plans.where('date').aboveOrEqual(today()).sortBy('date'), [])?.[0]
+  const next = useLiveQuery(async () => [...await db.plans.where('date').aboveOrEqual(today()).toArray(), ...await db.partnerPlans.where('date').aboveOrEqual(today()).toArray()]
+    .sort((a, b) => (a.date + (a.time ?? '') < b.date + (b.time ?? '') ? -1 : 1))[0], [])
   const follow = useLiveQuery(() => db.follow.filter((f) => !f.done).toArray(), []) ?? []
   const last = useLiveQuery(() => db.logs.orderBy('date').reverse().first(), [])
   const quizAt = useLiveQuery(() => getKV('quiz', 0), []) ?? 0

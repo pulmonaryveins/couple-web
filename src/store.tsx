@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, getKV, setKV } from './db'
-import { DEFAULT_SETTINGS, type Pairing, type Profile, type Pronoun, type Settings } from './types'
+import { DEFAULT_SETTINGS, type Pairing, type Profile, type Pronoun, type Settings, type SharedProfile } from './types'
 import { cap } from './lib/rules'
 
 export function useSettings(): Settings {
@@ -22,16 +22,19 @@ export async function saveProfile(patch: Partial<Profile>) {
 /** null when not paired, undefined while loading. */
 export const usePairing = () => useLiveQuery(() => getKV<Pairing | null>('pairing', null), [])
 
+/** What the partner shares about themselves; null until their first sync. */
+export const usePartnerProfile = () => useLiveQuery(() => getKV<SharedProfile | null>('partnerProfile', null), []) ?? null
+
 const PRON: Record<Pronoun, { subj: string; obj: string; poss: string }> = {
   she: { subj: 'she', obj: 'her', poss: 'her' },
   he: { subj: 'he', obj: 'him', poss: 'his' },
   they: { subj: 'they', obj: 'them', poss: 'their' },
 }
 
-/** Words for the partner: their name and the pronouns this person chose. */
-export function wordsFor(s: Settings) {
+/** Words for the partner: your nickname for them, else the name they chose, plus the pronouns you picked. */
+export function wordsFor(s: Settings, theirName = '') {
   const p = PRON[s.pronoun]
-  const name = s.partnerName.trim() || 'your partner'
+  const name = s.partnerName.trim() || theirName.trim() || 'your partner'
   return { name, Name: cap(name), ...p, Subj: cap(p.subj) }
 }
 export type Words = ReturnType<typeof wordsFor>
@@ -39,7 +42,7 @@ export type Words = ReturnType<typeof wordsFor>
 export type Route =
   | { name: 'home' | 'notes' | 'dates' | 'ask' | 'settings' | 'brief' | 'checks' | 'pair' }
   | { name: 'add'; draft?: string; date?: string; photoIds?: string[] }
-  | { name: 'note'; id: string; from: Route['name'] }
+  | { name: 'note'; id: string; from: Route['name']; theirs?: boolean }
 
 export type FormKind = 'follow' | 'plan' | 'day' | 'log'
 export interface FormState { kind: FormKind; id?: string; vals: Record<string, string>; shared?: boolean; photoIds?: string[] }
@@ -52,6 +55,8 @@ export interface Ctx {
   settings: Settings
   profile: Profile
   w: Words
+  paired: boolean
+  partner: SharedProfile | null   // set once paired and synced
 }
 export const AppCtx = createContext<Ctx>(null!)
 export const useApp = () => useContext(AppCtx)

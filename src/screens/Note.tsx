@@ -6,7 +6,7 @@ import { deletePhotos } from '../lib/photos'
 import { improveWithRules } from '../lib/improve'
 import { useApp, type Route } from '../store'
 import type { Note as NoteT } from '../types'
-import { BreakdownView, FeelingPicker, PhotoGrid, PhotoPicker, ShareToggle } from '../ui'
+import { BreakdownView, FeelingBadge, FeelingPicker, PhotoGrid, PhotoPicker, ShareToggle } from '../ui'
 
 /** Delete a note, plus its photos and story when no other note uses them. */
 export async function deleteNote(n: NoteT) {
@@ -19,7 +19,7 @@ export async function deleteNote(n: NoteT) {
 }
 
 export function Note({ id, from }: { id: string; from: Route['name'] }) {
-  const { go, say, w } = useApp()
+  const { go, say, w, paired } = useApp()
   const n = useLiveQuery(() => db.notes.get(id), [id])
   const entry = useLiveQuery(() => (n?.entryId ? db.entries.get(n.entryId) : undefined), [n?.entryId])
   const [edit, setEdit] = useState<{ raw: string; date: string; time: string; photoIds: string[]; initial: string[] } | null>(null)
@@ -57,7 +57,7 @@ export function Note({ id, from }: { id: string; from: Route['name'] }) {
       </header>
       {!edit && <PhotoGrid ids={n.photoIds} />}
       <FeelingPicker value={n.feeling} onPick={(feeling) => patch({ feeling })} white />
-      <ShareToggle kind="note" shared={n.shared} onChange={(shared) => { if (shared === n.shared) return; patch({ shared }); say(shared ? `It will show for ${w.name} after you pair.` : 'Only on this phone.') }} />
+      <ShareToggle kind="note" shared={n.shared} onChange={(shared) => { if (shared === n.shared) return; patch({ shared }); say(!paired ? (shared ? `It will show for ${w.name} after you pair.` : 'Only on this phone.') : shared ? `Shared. ${w.Name} can see it now.` : `Removed from the other phone. ${w.Name} may have already seen it.`) }} />
 
       {!edit ? (
         <div className="stack gap14">
@@ -99,6 +99,29 @@ export function Note({ id, from }: { id: string; from: Route['name'] }) {
           <button className="btn md outline" onClick={cancelEdit}>Cancel</button>
         </div>
       )}
+    </main>
+  )
+}
+
+/** A note the partner shared: read only (rule 5). Only the fields they chose to share exist here. */
+export function TheirNote({ id, from }: { id: string; from: Route['name'] }) {
+  const { go, w } = useApp()
+  const n = useLiveQuery(() => db.partnerNotes.get(id), [id])
+  const back = () => go({ name: from } as Route)
+  if (!n) return <main className="screen tight"><button className="back" onClick={back}>Back</button><p className="muted">{w.Name} no longer shares this note.</p></main>
+  return (
+    <main className="screen tight">
+      <button className="back" onClick={back}>Back</button>
+      <header>
+        <h1 className="h1" style={{ fontSize: 32, lineHeight: 1.1 }}>{n.text}</h1>
+        <p className="muted" style={{ marginTop: 8 }}>{n.topic}, shared by {w.name}</p>
+        <p className="muted" style={{ marginTop: 2 }}>{n.happenedOn ? whenText(n.happenedOn, n.happenedAt) : 'No date added'}</p>
+      </header>
+      <PhotoGrid ids={n.photoIds} />
+      <section className="card" style={{ alignItems: 'flex-start', gap: 10 }}>
+        <FeelingBadge feeling={n.feeling} />
+        <p>{w.Name} added this note. Only {w.name} can edit or delete it.</p>
+      </section>
     </main>
   )
 }

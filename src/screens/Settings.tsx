@@ -3,15 +3,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { eraseAll, makeBackup, restoreBackup, saveFile } from '../lib/backup'
 import { deletePhotos, savePhotos } from '../lib/photos'
+import { unpair } from '../lib/sync'
 import { saveProfile, saveSettings, useApp, usePairing } from '../store'
 import type { Pronoun } from '../types'
 import { Avatar, Confirm, Switch } from '../ui'
 
 export function Settings() {
-  const { go, say, profile, settings } = useApp()
+  const { go, say, profile, settings, partner, w } = useApp()
   const pairing = usePairing()
   const count = useLiveQuery(async () => (await Promise.all([db.notes.count(), db.plans.count(), db.days.count(), db.logs.count()])).reduce((a, b) => a + b, 0), []) ?? 0
-  const [ask, setAsk] = useState<'' | 'ai' | 'erase' | 'restore'>('')
+  const [ask, setAsk] = useState<'' | 'ai' | 'erase' | 'restore' | 'unpair'>('')
   const [backupPw, setBackupPw] = useState<{ a: string; b: string } | null>(null)
   const [restore, setRestore] = useState<{ file: File; pw: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -79,20 +80,33 @@ export function Settings() {
           <div className="wrap" style={{ gap: 6 }}>
             {['Busy today', 'Free tonight', 'Thinking of you'].map((t) => <button key={t} className="chip idea" onClick={() => saveProfile({ status: t })}>{t}</button>)}
           </div>
-          <p className="small muted">Your partner sees your name, photo and status after you pair.</p>
+          <p className="small muted">{pairing ? `${w.Name} sees your name, photo and status.` : 'Your partner sees your name, photo and status after you pair.'}</p>
         </div>
       </section>
 
       <section className="stack gap16">
         <h2 className="h2">Your partner</h2>
-        <label className="lbl">What you call them<input className="field" value={settings.partnerName} onChange={(e) => saveSettings({ partnerName: e.target.value })} /></label>
+        {pairing && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <Avatar photoId={partner?.photoId} name={partner?.name ?? pairing.partnerName} size={56} bg="#14788A" />
+            <span className="stack" style={{ gap: 2, minWidth: 0 }}>
+              <span style={{ fontWeight: 600, fontSize: 18, overflowWrap: 'anywhere' }}>{partner?.name ?? pairing.partnerName}</span>
+              <span className="small muted">Paired{partner?.status ? `. ${partner.status}` : ''}</span>
+            </span>
+          </div>
+        )}
+        <label className="lbl">{pairing ? 'Nickname' : 'What you call them'}<input className="field" value={settings.partnerName} placeholder={partner?.name ?? pairing?.partnerName} onChange={(e) => saveSettings({ partnerName: e.target.value })} /></label>
         <div className="grid3" style={{ gap: 6 }} role="group" aria-label="Pronouns">
           {(['she', 'he', 'they'] as Pronoun[]).map((p) => (
             <button key={p} className="pick private" aria-pressed={settings.pronoun === p} onClick={() => saveSettings({ pronoun: p })}>{p === 'she' ? 'she/her' : p === 'he' ? 'he/him' : 'they/them'}</button>
           ))}
         </div>
-        <p className="small muted" style={{ marginTop: -8 }}>Only you see this.</p>
-        {pairing ? <p className="muted">Paired with {pairing.partnerName}'s phone.</p> : <>
+        <p className="small muted" style={{ marginTop: -8 }}>{pairing ? 'Only you see the nickname and pronouns.' : 'Only you see this.'}</p>
+        {pairing ? (ask === 'unpair'
+          ? <Confirm yes="Unpair" onNo={() => setAsk('')} onYes={async () => { await unpair(); setAsk(''); say('Unpaired') }}
+              text="You will no longer see each other's shared notes and dates. You each keep what you added." />
+          : <button className="btn md outline" onClick={() => setAsk('unpair')}>Unpair phones</button>
+        ) : <>
           <p className="muted">Not paired. Nothing you add leaves this phone.</p>
           <button className="btn md" onClick={() => go({ name: 'pair' })}>Pair our phones</button>
         </>}
@@ -130,7 +144,7 @@ export function Settings() {
 
       <section className="stack gap14">
         <h2 className="h2">Your data</h2>
-        <p className="muted">{count} {count === 1 ? 'item' : 'items'} added by you. All kept on this phone. Deleting the app deletes them, so save backups.</p>
+        <p className="muted">{count} {count === 1 ? 'item' : 'items'} added by you. {pairing ? 'Shared ones are on both phones.' : 'All kept on this phone.'} Deleting the app deletes them, so save backups.</p>
         {!backupPw ? (
           <button className="btn md outline" onClick={() => setBackupPw({ a: '', b: '' })}>Save a backup</button>
         ) : (
@@ -160,7 +174,7 @@ export function Settings() {
         )}
         {ask === 'erase'
           ? <Confirm yes="Erase" onNo={() => setAsk('')} onYes={async () => { await eraseAll(); setAsk(''); say('Everything you added was erased') }}
-              text="This deletes your notes, dates, follow-ups and photos. It can't be undone without a backup." />
+              text={`This deletes your notes, dates, follow-ups and photos${pairing ? ', and removes what you shared from the other phone' : ''}. It can't be undone without a backup.`} />
           : <button className="link center" onClick={() => setAsk('erase')}>Erase everything I added</button>}
       </section>
 

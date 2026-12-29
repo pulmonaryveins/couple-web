@@ -5,9 +5,9 @@ import { allNotes, QUIZ, useApp } from '../store'
 import { Avatar } from '../ui'
 
 export function Home() {
-  const { go, openForm, w, profile, settings } = useApp()
+  const { go, openForm, w, profile, settings, partner } = useApp()
   const notes = useLiveQuery(allNotes, []) ?? []
-  const plans = useLiveQuery(() => db.plans.where('date').aboveOrEqual(today()).sortBy('date'), []) ?? []
+  const plans = useLiveQuery(async () => [...await db.plans.where('date').aboveOrEqual(today()).toArray(), ...await db.partnerPlans.where('date').aboveOrEqual(today()).toArray()], []) ?? []
   const follow = useLiveQuery(() => db.follow.orderBy('createdAt').toArray(), []) ?? []
   const quizAt = useLiveQuery(() => getKV('quiz', 0), []) ?? 0
 
@@ -26,6 +26,7 @@ export function Home() {
           <Avatar photoId={profile.photoId} name={profile.name} size={48} bg="#1F1833" />
         </button>
       </header>
+      {partner?.status && <p className="muted" style={{ marginTop: -18 }}>{partner.status}</p>}
 
       <section className="panel accent">
         <div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { getKV } from './db'
-import { AppCtx, usePairing, useProfile, useSettings, wordsFor, type FormState, type Route } from './store'
+import { AppCtx, usePairing, usePartnerProfile, useProfile, useSettings, wordsFor, type FormState, type Route } from './store'
 import { startSync } from './lib/sync'
 import { Icon } from './ui'
 import { Onboarding } from './screens/Onboarding'
@@ -14,7 +14,7 @@ import { Brief } from './screens/Brief'
 import { Ask } from './screens/Ask'
 import { Settings } from './screens/Settings'
 import { Add } from './screens/Add'
-import { Note } from './screens/Note'
+import { Note, TheirNote } from './screens/Note'
 import { Pair } from './screens/Pair'
 import Checks from './Checks'
 
@@ -47,13 +47,14 @@ export default function App() {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const pairing = usePairing()
+  const partner = usePartnerProfile()
   useEffect(() => {
     if (!pairing) return
     return startSync(pairing, () => say('You were unpaired. Your own notes are still here.'))
   }, [pairing?.mailbox])
 
   if (onboarded === undefined) return null
-  const ctx = { go: (r: Route) => setRoute(r), say, openForm: setForm, route, settings, profile, w: wordsFor(settings) }
+  const ctx = { go: (r: Route) => setRoute(r), say, openForm: setForm, route, settings, profile, w: wordsFor(settings, partner?.name), paired: !!pairing, partner: pairing ? partner : null }
   if (!onboarded) return <AppCtx.Provider value={ctx}><div className="app"><Onboarding /></div></AppCtx.Provider>
   if (route.name === 'pair') return <AppCtx.Provider value={ctx}><div className="app"><Pair onDone={() => setRoute({ name: 'home' })} />{toast && <div role="status" className="toast">{toast}</div>}</div></AppCtx.Provider>
   if (route.name === 'checks') return <div className="app"><Checks onBack={() => setRoute({ name: 'settings' })} /></div>
@@ -67,7 +68,7 @@ export default function App() {
     ask: <Ask />,
     settings: <Settings />,
     add: route.name === 'add' && <Add key={route.draft ?? 'add'} prefill={route.draft} prefillDate={route.date} />,
-    note: route.name === 'note' && <Note key={route.id} id={route.id} from={route.from} />,
+    note: route.name === 'note' && (route.theirs ? <TheirNote key={route.id} id={route.id} from={route.from} /> : <Note key={route.id} id={route.id} from={route.from} />),
   }
 
   return (

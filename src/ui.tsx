@@ -70,9 +70,9 @@ export function FeelingPicker({ value, onPick, white }: { value: Feeling; onPick
   )
 }
 
-/** Only me / Shared. Pairing arrives in milestone 3, so the help text says when it takes effect. */
+/** Only me / Shared. Before pairing, the help text says when it takes effect. */
 export function ShareToggle({ shared, onChange, kind }: { shared: boolean; onChange: (v: boolean) => void; kind: 'note' | 'date' }) {
-  const { w } = useApp()
+  const { w, paired } = useApp()
   const sees = kind === 'note' ? 'this note, its date and photos. Your story and first draft stay on your phone.' : 'this and its photos on the calendar.'
   return (
     <section className="stack gap8">
@@ -81,7 +81,7 @@ export function ShareToggle({ shared, onChange, kind }: { shared: boolean; onCha
         <button type="button" className="pick private" aria-pressed={!shared} onClick={() => onChange(false)}>Only me</button>
         <button type="button" className="pick share" aria-pressed={shared} onClick={() => onChange(true)}>Shared</button>
       </div>
-      <p className="small muted">{shared ? `After you pair, ${w.name} sees ${sees}` : 'Stays on this phone.'}</p>
+      <p className="small muted">{!shared ? 'Stays on this phone.' : paired ? `${w.Name} sees ${sees}` : `After you pair, ${w.name} sees ${sees}`}</p>
     </section>
   )
 }
