@@ -8,6 +8,8 @@ import { Onboarding } from './screens/Onboarding'
 import { Home } from './screens/Home'
 import { Sheet } from './screens/Sheet'
 import { Notes } from './screens/Notes'
+import { Dates } from './screens/Dates'
+import { Brief } from './screens/Brief'
 import { Add } from './screens/Add'
 import { Note } from './screens/Note'
 import Checks from './Checks'
@@ -49,6 +51,8 @@ export default function App() {
   const screens: Partial<Record<Route['name'], ReactNode>> = {
     home: <Home />,
     notes: <Notes />,
+    dates: <Dates />,
+    brief: <Brief />,
     add: route.name === 'add' && <Add key={route.draft ?? 'add'} prefill={route.draft} prefillDate={route.date} />,
     note: route.name === 'note' && <Note key={route.id} id={route.id} from={route.from} />,
   }

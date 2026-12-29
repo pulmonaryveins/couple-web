@@ -5,7 +5,8 @@ export interface IcsEvent {
   time?: string           // HH:MM, local. Missing = all-day
   durationMinutes?: number
   alertMinutesBefore?: number
-  now?: Date              // for DTSTAMP, injectable for tests
+  yearly?: boolean
+  now?: Date             // for DTSTAMP, injectable for tests
 }
 
 const esc = (s: string) => s.replace(/[\\;,]/g, (c) => '\\' + c).replace(/\r?\n/g, '\\n')
@@ -38,6 +39,7 @@ export function buildIcs(e: IcsEvent): string {
     lines.push(`DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(addDays(e.date, 1))}`)
   }
 
+  if (e.yearly) lines.push('RRULE:FREQ=YEARLY')
   if (e.alertMinutesBefore != null) {
     lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`,
       `TRIGGER:-PT${e.alertMinutesBefore}M`, 'END:VALARM')

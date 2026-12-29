@@ -17,4 +17,9 @@ test('all-day event ends next day, no alarm when not asked', () => {
   expect(ics).toContain('DTSTART;VALUE=DATE:20280228\r\n')
   expect(ics).toContain('DTEND;VALUE=DATE:20280229\r\n')
   expect(ics).not.toContain('VALARM')
+  expect(ics).not.toContain('RRULE')
+})
+
+test('important days repeat every year', () => {
+  expect(buildIcs({ uid: 'c', title: 'Birthday', date: '2027-03-14', yearly: true, now })).toContain('RRULE:FREQ=YEARLY\r\n')
 })
