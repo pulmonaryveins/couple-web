@@ -1,7 +1,12 @@
 // Pairing and message encryption (PLAN.md section 8). Web Crypto only; no custom cryptography.
 // The relay sees mailbox ids, message sizes and times, never content.
 
-export const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+/** Encodes in chunks: spreading a whole photo into one call overflows the stack. */
+export const b64u = (b: Uint8Array) => {
+  let s = ''
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
 export const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
 const PREFIX = 'CN1'

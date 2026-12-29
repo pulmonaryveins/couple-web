@@ -12,6 +12,9 @@ const PAIR_SECONDS = 10 * 60
 const MAILBOX_SECONDS = 180 * 24 * 3600   // refreshed on every use
 const QUEUE_SECONDS = 30 * 24 * 3600      // unclaimed messages expire after 30 days
 const MAX_ENVELOPE = 1_500_000
+const MAX_FETCH = 4_000_000               // Vercel refuses responses over about 4.5 MB
+const MAX_COUNT = 50
+const FETCH_STEP = 4                      // read a few at a time, so one Redis reply stays small too
 
 export interface Store {
   get<T>(key: string): Promise<T | null>
@@ -33,7 +36,7 @@ const Body = z.discriminatedUnion('op', [
   z.object({ op: z.literal('join'), mailbox: Id, token: Token }),
   z.object({ op: z.literal('send'), mailbox: Id, token: Token, to: Role, envelope: Envelope }),
   z.object({ op: z.literal('fetch'), mailbox: Id, token: Token, me: Role }),
-  z.object({ op: z.literal('ack'), mailbox: Id, token: Token, me: Role, count: z.number().int().min(1).max(50) }),
+  z.object({ op: z.literal('ack'), mailbox: Id, token: Token, me: Role, count: z.number().int().min(1).max(MAX_COUNT) }),
   z.object({ op: z.literal('remove'), mailbox: Id, token: Token }),
 ])
 
@@ -70,13 +73,31 @@ export async function handle(raw: unknown, db: Store): Promise<Response> {
     await db.expire(q, QUEUE_SECONDS)
     return res({ ok: true })
   }
-  if (b.op === 'fetch') return res({ envelopes: await db.lrange(`q:${b.mailbox}:${b.me}`, 0, 49) })
+  if (b.op === 'fetch') return res({ envelopes: await nextBatch(db, `q:${b.mailbox}:${b.me}`) })
   if (b.op === 'ack') {
     await db.ltrim(`q:${b.mailbox}:${b.me}`, b.count, -1)
     return res({ ok: true })
   }
   await db.del(mb, `q:${b.mailbox}:A`, `q:${b.mailbox}:B`)   // remove: unpair
   return res({ ok: true })
+}
+
+/** The oldest waiting messages that fit in one response. The phone confirms them, then asks for the rest. */
+async function nextBatch(db: Store, q: string) {
+  const batch: z.infer<typeof Envelope>[] = []
+  let size = 0
+  while (batch.length < MAX_COUNT) {
+    const start = batch.length
+    const want = Math.min(FETCH_STEP, MAX_COUNT - start)
+    const some = await db.lrange<z.infer<typeof Envelope>>(q, start, start + want - 1)
+    for (const e of some) {
+      size += JSON.stringify(e).length + 1
+      if (batch.length && size > MAX_FETCH) return batch
+      batch.push(e)
+    }
+    if (some.length < want) break
+  }
+  return batch
 }
 
 let redis: Redis | undefined
