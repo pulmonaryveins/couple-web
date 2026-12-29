@@ -140,7 +140,7 @@ export function PhotoPicker({ ids, onChange }: { ids: string[]; onChange: (ids: 
 export function Confirm({ text, yes, onYes, onNo }: { text: ReactNode; yes: string; onYes: () => void; onNo: () => void }) {
   return (
     <div role="alert" className="card">
-      <p>{text}</p>
+      {typeof text === 'string' ? <p>{text}</p> : <div>{text}</div>}
       <div className="grid2">
         <button type="button" className="btn md outline" onClick={onNo}>Cancel</button>
         <button type="button" className="btn md" onClick={onYes}>{yes}</button>

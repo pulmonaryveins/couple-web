@@ -324,6 +324,8 @@ interface SharedProfile { name: string; photoId?: string; status?: string; allow
 
 ## 9. AI
 
+**What is sent (as built).** Improve sends only the text just written. Ask sends the question, the last 6 messages of that chat, up to 60 of your own notes (text, feeling, topic, said/guess) and the chosen pronoun. Ask answers with facts from the notes (cited) plus general relationship advice, shown separately. Stories, photos, dates, follow-ups, saved names and the partner's notes are never sent. The consent screen in Settings lists exactly this.
+
 **Setup.** The phone calls our Vercel function `/api/ai`. The function adds the Gemini API key from Vercel's environment variables and forwards the request to Gemini. It stores nothing and never logs request or response bodies.
 
 **Protecting the function.** The function only answers requests that include the app access code. The code is a random value set in Vercel's environment variables and typed once into Settings on each phone. Don't build it into the app's code, because anyone can read a web app's code. Add a simple rate limit so that a leaked code can't use up the free quota.

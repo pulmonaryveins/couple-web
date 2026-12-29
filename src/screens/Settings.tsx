@@ -125,14 +125,22 @@ export function Settings() {
           <div className="row" style={{ padding: '12px 0', gap: 16 }}>
             <span className="stack" style={{ gap: 2 }}>
               <span style={{ fontWeight: 600 }}>Clean up notes with AI</span>
-              <span className="small muted">{settings.aiEnabled ? 'Uses Gemini to tidy notes and answer questions.' : 'Off. Notes use basic clean-up on this phone.'}</span>
+              <span className="small muted">{settings.aiEnabled ? 'Uses Gemini to tidy notes, answer questions and give advice.' : 'Off. Notes use basic clean-up on this phone.'}</span>
             </span>
             <Switch on={settings.aiEnabled} label="Clean up notes with AI" onToggle={() => (settings.aiEnabled ? saveSettings({ aiEnabled: false }) : setAsk('ai'))} />
           </div>
         </div>
         {ask === 'ai' && (
           <Confirm yes="Turn on AI" onNo={() => setAsk('')} onYes={() => { saveSettings({ aiEnabled: true }); setAsk('') }}
-            text={<>When you tap Improve or ask a question, that note or the notes it needs are sent to Google's Gemini. On the free tier Google may keep what is sent and people may read it to improve their products. Nothing else leaves this phone.</>} />
+            text={<>
+              <p>AI only runs when you tap Improve or ask something in Ask. Then this is sent to Google's Gemini:</p>
+              <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
+                <li>Improve: the text you just wrote.</li>
+                <li>Ask: your question, the last few messages of that chat, and up to 60 of your notes (text, feeling, topic, and whether it is a guess), plus the pronoun you chose.</li>
+              </ul>
+              <p>Never sent: your stories, photos, dates, follow-ups, the names you saved, or {w.name}'s shared notes.</p>
+              <p style={{ marginTop: 8 }}>On the free tier Google may keep what is sent, and people may read it to improve their products. Advice in Ask is general, not professional help.</p>
+            </>} />
         )}
         {settings.aiEnabled && (
           <label className="lbl">AI access code
