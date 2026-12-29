@@ -11,6 +11,7 @@ import { Notes } from './screens/Notes'
 import { Dates } from './screens/Dates'
 import { Brief } from './screens/Brief'
 import { Ask } from './screens/Ask'
+import { Settings } from './screens/Settings'
 import { Add } from './screens/Add'
 import { Note } from './screens/Note'
 import Checks from './Checks'
@@ -55,6 +56,7 @@ export default function App() {
     dates: <Dates />,
     brief: <Brief />,
     ask: <Ask />,
+    settings: <Settings />,
     add: route.name === 'add' && <Add key={route.draft ?? 'add'} prefill={route.draft} prefillDate={route.date} />,
     note: route.name === 'note' && <Note key={route.id} id={route.id} from={route.from} />,
   }
@@ -62,7 +64,7 @@ export default function App() {
   return (
     <AppCtx.Provider value={ctx}>
       <div className="app">
-        {screens[route.name] ?? <Soon />}
+        {screens[route.name]}
         <nav className="tabbar" aria-label="Main">
           {TABS.map(([name, label, icon]) => (
             <button key={name} aria-current={lit === name ? 'page' : undefined} onClick={() => ctx.go({ name } as Route)}>{icon}{label}</button>
@@ -75,15 +77,5 @@ export default function App() {
         {form && <Sheet form={form} onClose={() => setForm(null)} />}
       </div>
     </AppCtx.Provider>
-  )
-}
-
-// ponytail: placeholder for screens still being built in this series of commits.
-function Soon() {
-  return (
-    <main className="screen">
-      <h1 className="h1">Coming next</h1>
-      <p className="muted">This screen is still being built.</p>
-    </main>
   )
 }
