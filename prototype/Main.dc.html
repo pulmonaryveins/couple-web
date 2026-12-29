@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jelea app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+a{color:#A8174F}a:hover{color:#6B0F35}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #C4205E;outline-offset:2px}
+textarea::placeholder,input::placeholder{color:#686080;opacity:1}
+label[data-pick]:focus-within{outline:3px solid #C4205E;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 980px; box-sizing: border-box; padding: 28px 0 44px; background: #D9D4E8; color: #1F1833; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; align-items: center; gap: 20px">
+<div style="display: flex; justify-content: center; gap: 12px">
+<sc-if value="{{ inSetup }}" hint-placeholder-val="{{ true }}"><button onClick="{{ skipSetup }}" style="min-height: 44px; padding: 0 18px; border-radius: 22px; background: #1F1833; color: #FFFFFF; font-weight: 600">Skip setup, pair both phones</button></sc-if>
+<button onClick="{{ reset }}" style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #5B5375; font-weight: 600">Start over</button>
+</div>
+<div style="width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 36px 60px">
+<sc-for list="{{ phones }}" as="ph" hint-placeholder-count="2">
+<section aria-label="{{ ph.label }}" style="width: 390px; max-width: 100%; display: flex; flex-direction: column; gap: 18px">
+<h2 style="margin: 0; text-align: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">{{ ph.label }}</h2>
+<div style="position: relative; width: 100%; height: 844px; box-sizing: border-box; overflow: hidden; border-radius: 40px; box-shadow: 0 0 0 9px #1F1833; display: flex; flex-direction: column; background: #F1EFF6">
+
+<sc-if value="{{ ph.ob.name }}" hint-placeholder-val="{{ true }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 120px 24px 32px; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere">What's your name?</h1>
+<p style="margin: 0; color: #5B5375">Your partner sees this when you pair. There's no account or password.</p>
+<input aria-label="Your name" value="{{ ph.ob.value }}" onChange="{{ ph.ob.setName }}" style="box-sizing: border-box; width: 100%; height: 54px; border: 1px solid #8C84A3; border-radius: 16px; padding: 0 16px; background: #FFFFFF; font-size: 18px">
+<sc-if value="{{ ph.ob.error }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-weight: 500; color: #A8174F">{{ ph.ob.error }}</p></sc-if>
+<button onClick="{{ ph.ob.toPair }}" style="min-height: 52px; border-radius: 26px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Continue</button>
+</main>
+</sc-if>
+<sc-if value="{{ ph.ob.pair }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 120px 24px 32px; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere">Pair with your partner</h1>
+<p style="margin: 0; color: #5B5375">What you mark as Shared shows on both phones. Everything else stays on yours.</p>
+<button onClick="{{ ph.ob.toShow }}" style="min-height: 52px; border-radius: 26px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Show my QR code</button>
+<button onClick="{{ ph.ob.toScan }}" style="min-height: 52px; border-radius: 26px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">Scan their code</button>
+<button onClick="{{ ph.ob.skip }}" style="min-height: 44px; color: #A8174F; font-weight: 600; text-align: center">Not now</button>
+</main>
+</sc-if>
+<sc-if value="{{ ph.ob.show }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 80px 24px 32px; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere">Let them scan this</h1>
+<p style="margin: 0; color: #5B5375">On the other phone, choose Scan their code.</p>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 32px"><svg role="img" aria-label="Sample QR code" viewBox="0 0 25 25" shape-rendering="crispEdges" style="display: block; width: 100%"><path d="{{ ph.ob.qr }}" fill="#1F1833"></path></svg></div>
+<button onClick="{{ ph.ob.toPair }}" style="min-height: 44px; color: #A8174F; font-weight: 600; text-align: center">Back</button>
+</main>
+</sc-if>
+<sc-if value="{{ ph.ob.scan }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 80px 24px 32px; display: flex; flex-direction: column; gap: 18px; background: #1F1833; color: #FFFFFF">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere">Point at their code</h1>
+<div style="aspect-ratio: 1; border-radius: 28px; border: 3px dashed #C9C2DC; display: flex; align-items: center; justify-content: center; padding: 40px; text-align: center; color: #C9C2DC">The camera opens here in the real app</div>
+<sc-if value="{{ ph.ob.error }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-weight: 500; color: #FF9DBF">{{ ph.ob.error }}</p></sc-if>
+<button onClick="{{ ph.ob.doScan }}" style="min-height: 52px; border-radius: 26px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Scan</button>
+<button onClick="{{ ph.ob.toPair }}" style="min-height: 44px; font-weight: 600; text-align: center">Back</button>
+</main>
+</sc-if>
+<sc-if value="{{ ph.ob.done }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 120px 24px 32px; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere">{{ ph.ob.doneTitle }}</h1>
+<p style="margin: 0">You each choose what to share. Notes start as Only me, and dates start as Shared.</p>
+<p style="margin: 0">Only the person who added something can edit or delete it.</p>
+<button onClick="{{ ph.ob.start }}" style="min-height: 52px; border-radius: 26px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Start</button>
+</main>
+</sc-if>
+
+
+<sc-if value="{{ ph.isHome }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 52px 20px 28px; display: flex; flex-direction: column; gap: 28px">
+<header style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 48px; line-height: 1; letter-spacing: -0.03em; min-width: 0; overflow-wrap: anywhere">{{ ph.w.partner }}</h1>
+<button onClick="{{ ph.goSettings }}" aria-label="Profile and settings" style="flex-shrink: 0; width: 48px; height: 48px"><span style="flex-shrink: 0; width: 48px; height: 48px; border-radius: 24px; overflow: hidden; background: {{ ph.meCard.bg }}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px"><sc-if value="{{ ph.meCard.has }}" hint-placeholder-val="{{ false }}"><img src="{{ ph.meCard.src }}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ ph.meCard.none }}" hint-placeholder-val="{{ true }}">{{ ph.meCard.initial }}</sc-if></span></button>
+</header>
+<sc-if value="{{ ph.them.hasStatus }}" hint-placeholder-val="{{ false }}"><p style="flex-shrink: 0; margin: -18px 0 0; color: #5B5375; overflow-wrap: anywhere">{{ ph.them.status }}</p></sc-if>
+
+<section style="flex-shrink: 0; background: #C4205E; color: #FFFFFF; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div>
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">{{ ph.next.place }}</h2>
+<p style="margin: 6px 0 0">{{ ph.next.line }}</p>
+</div>
+<button onClick="{{ ph.next.act }}" style="min-height: 48px; border-radius: 24px; background: #FFFFFF; color: #8E1247; font-weight: 600; text-align: center">{{ ph.next.actLabel }}</button>
+</section>
+
+<section style="flex-shrink: 0; background: #1F1833; color: #FFFFFF; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Don't forget to avoid</h2>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ ph.avoid }}" as="n" hint-placeholder-count="4">
+<button onClick="{{ n.open }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid #453C60">
+<span style="font-weight: 500">{{ n.text }}</span>
+<span style="flex-shrink: 0; font-size: 13px; color: {{ n.tone }}">{{ n.label }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">{{ ph.w.loves }}</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ ph.loves }}" as="n" hint-placeholder-count="3">
+<button onClick="{{ n.open }}" style="min-height: 44px; padding: 8px 16px; border-radius: 22px; background: #C4205E; color: #FFFFFF; font-weight: 500">{{ n.text }}</button>
+</sc-for>
+</div>
+</section>
+
+<section style="flex-shrink: 0; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Follow up</h2>
+<button onClick="{{ ph.addFollow }}" style="min-height: 44px; color: #A8174F; font-weight: 600; padding: 0 4px">Add</button>
+</div>
+<sc-for list="{{ ph.follow }}" as="u" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid #D3CDE2; cursor: pointer">
+<input type="checkbox" checked="{{ u.done }}" onChange="{{ u.toggle }}" style="flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: #C4205E">
+<span style="color: {{ u.fg }}; text-decoration: {{ u.line }}">{{ u.text }}</span>
+</label>
+</sc-for>
+</section>
+
+<section style="flex-shrink: 0; background: #FFFFFF; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">You don't know this yet</h2>
+<p style="margin: 0; font-size: 18px">{{ ph.quiz }}</p>
+<div style="display: flex; gap: 20px">
+<button onClick="{{ ph.quizAnswer }}" style="min-height: 44px; color: #A8174F; font-weight: 600">I know now</button>
+<button onClick="{{ ph.quizNext }}" style="min-height: 44px; color: #A8174F; font-weight: 600">Another question</button>
+</div>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.isNotes }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+<header style="padding: 52px 20px 16px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em">Notes</h1>
+<div role="group" aria-label="Whose notes" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #DFDAEB">
+<sc-for list="{{ ph.owners }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-width: 0; min-height: 44px; border-radius: 12px; text-align: center; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for>
+</div>
+<input aria-label="Search notes" placeholder="Search notes" value="{{ ph.search }}" onChange="{{ ph.onSearch }}" style="height: 48px; box-sizing: border-box; width: 100%; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 16px; background: #FFFFFF">
+<div style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 4px 20px">
+<sc-for list="{{ ph.filters }}" as="f" hint-placeholder-count="5">
+<button onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="flex-shrink: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 500; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.name }}</button>
+</sc-for>
+</div>
+</header>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 28px">
+<sc-for list="{{ ph.shown }}" as="n" hint-placeholder-count="6">
+<button onClick="{{ n.open }}" style="width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #D3CDE2">
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">{{ n.text }}</span>
+<span style="font-size: 14px; color: #5B5375">{{ n.meta }}</span>
+</span>
+<sc-if value="{{ n.hasPhoto }}" hint-placeholder-val="{{ false }}"><img src="{{ n.thumb }}" alt="" style="flex-shrink: 0; margin-left: auto; width: 44px; height: 44px; object-fit: cover; border-radius: 10px"></sc-if>
+<span style="flex-shrink: 0; padding: 5px 11px; border-radius: 14px; font-size: 13px; font-weight: 600; background: {{ n.bg }}; color: {{ n.fg }}">{{ n.label }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ ph.noneShown }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 24px 0; color: #5B5375">{{ ph.emptyText }}</p>
+</sc-if>
+<sc-if value="{{ ph.canPair }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ph.pairNow }}" style="min-height: 52px; border-radius: 26px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center; width: 100%">Pair our phones</button></sc-if>
+<sc-if value="{{ ph.canUnpair }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ph.goSettings }}" style="min-height: 44px; color: #A8174F; font-weight: 600; margin-top: 16px">Manage pairing</button></sc-if>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.isAdd }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 52px 20px 28px; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em">What did you learn?</h1>
+<sc-if value="{{ ph.writing }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<label for="{{ ph.learnedId }}" style="color: #5B5375">Write it however it comes out. AI cleans it up and breaks it down, and you check it before it saves.</label>
+<textarea id="{{ ph.learnedId }}" value="{{ ph.draft }}" onChange="{{ ph.onDraft }}" placeholder="{{ ph.w.addPh }}" style="height: 130px; box-sizing: border-box; width: 100%; resize: none; border: 1px solid #8C84A3; border-radius: 20px; padding: 16px; background: #FFFFFF; font-size: 18px; line-height: 1.4"></textarea>
+<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0"><legend style="padding: 0 0 8px; color: #5B5375">When did it happen?</legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Date<input type="date" value="{{ ph.at.date }}" onChange="{{ ph.at.setDate }}" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 12px; background: #FFFFFF; font-weight: 400"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Time<input type="time" value="{{ ph.at.time }}" onChange="{{ ph.at.setTime }}" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 12px; background: #FFFFFF; font-weight: 400"></label>
+</div>
+</fieldset>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label data-pick="" style="position: relative; overflow: hidden; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #8C84A3; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 6h4l1.500-2h5L14 6h4v10H2z"></path><circle cx="10" cy="10.500" r="3"></circle></svg>Take photo<input type="file" accept="image/*" capture="environment" onChange="{{ ph.addPhotos.onFiles }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<label data-pick="" style="position: relative; overflow: hidden; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #8C84A3; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V3M6 7l4-4 4 4M3 13v4h14v-4"></path></svg>Upload<input type="file" accept="image/*" multiple="" onChange="{{ ph.addPhotos.onFiles }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+</div>
+<sc-if value="{{ ph.addPhotos.has }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ ph.addPhotos.items }}" as="o" hint-placeholder-count="1">
+<div style="position: relative"><img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px"><button type="button" onClick="{{ o.remove }}" aria-label="{{ o.removeAria }}" style="position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><span style="width: 28px; height: 28px; border-radius: 14px; background: #1F1833; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"></path></svg></span></button></div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<button onClick="{{ ph.sort }}" style="min-height: 54px; border-radius: 27px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Improve my note</button>
+<button onClick="{{ ph.example }}" style="min-height: 44px; color: #A8174F; font-weight: 600; text-align: center">Try an example</button>
+<sc-if value="{{ ph.addError }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; font-weight: 500; color: #A8174F">Write something about her first.</p>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ ph.reviewing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<section style="background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 19px; line-height: 1.15">{{ ph.review.title }}</h2>
+<span style="font-size: 14px; color: #5B5375">{{ ph.review.when }}</span>
+</div>
+<p style="margin: 0; font-size: 17px">{{ ph.review.text }}</p>
+<sc-if value="{{ ph.addPhotos.has }}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ ph.addPhotos.items }}" as="o" hint-placeholder-count="1"><img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px"></sc-for>
+</div>
+</sc-if>
+<button onClick="{{ ph.review.flip }}" style="min-height: 44px; color: #A8174F; font-weight: 600">{{ ph.review.flipLabel }}</button>
+<sc-for list="{{ ph.review.parts }}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid #D3CDE2">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600; color: #5B5375">{{ b.title }}</h3>
+<sc-for list="{{ b.lines }}" as="l" hint-placeholder-count="1"><p style="margin: 0">{{ l.text }}</p></sc-for>
+</div>
+</sc-for>
+</section>
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15; margin-top: 8px">{{ ph.review.heading }}</h2>
+<p style="margin: -6px 0 0; font-size: 14px; color: #5B5375">{{ ph.review.help }}</p>
+<sc-for list="{{ ph.pending }}" as="p" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px">
+<input aria-label="Note" value="{{ p.text }}" onChange="{{ p.setText }}" style="flex: 1; min-width: 0; height: 44px; border: 0; border-bottom: 1px solid #8C84A3; background: #FFFFFF; font-weight: 600; font-size: 17px">
+<button onClick="{{ p.remove }}" aria-label="Remove this note" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5B5375" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ p.feelings }}" as="f" hint-placeholder-count="4">
+<button onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 600; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<select aria-label="Topic" value="{{ p.cat }}" onChange="{{ p.setCat }}" style="height: 44px; min-width: 0; border: 1px solid #8C84A3; border-radius: 12px; padding: 0 8px; background: #FFFFFF; font-size: 15px">
+<option>Food</option><option>Places</option><option>Music</option><option>Personality</option><option>Love language</option><option>Dates</option><option>Boundaries</option><option>Other</option>
+</select>
+<select aria-label="How you know" value="{{ p.src }}" onChange="{{ p.setSrc }}" style="height: 44px; min-width: 0; border: 1px solid #8C84A3; border-radius: 12px; padding: 0 8px; background: #FFFFFF; font-size: 15px">
+<option value="said">{{ ph.w.said }}</option><option value="guess">My guess</option>
+</select>
+</div>
+<div role="group" aria-label="Who can see this" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ p.share.opts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; border-radius: 12px; text-align: center; font-size: 15px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for>
+</div>
+</div>
+</sc-for>
+<button onClick="{{ ph.savePending }}" style="min-height: 54px; border-radius: 27px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">{{ ph.saveLabel }}</button>
+<button onClick="{{ ph.backToWriting }}" style="min-height: 44px; color: #A8174F; font-weight: 600; text-align: center">Edit what I wrote</button>
+</div>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.isAsk }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+<header style="padding: 52px 20px 12px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em">{{ ph.w.askTitle }}</h1>
+<p style="margin: 6px 0 0; font-size: 14px; color: #5B5375">Answers come only from your notes. Simulated in this prototype.</p>
+</header>
+<div ref="{{ ph.chatRef }}" aria-live="polite" style="flex: 1; min-height: 0; overflow-y: auto; padding: 12px 20px; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{ ph.chat }}" as="m" hint-placeholder-count="1">
+<div data-who="{{ m.who }}" style="flex-shrink: 0; align-self: {{ m.side }}; max-width: 310px; box-sizing: border-box; border-radius: 20px; padding: 13px 16px; background: {{ m.bg }}; color: {{ m.fg }}; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ m.lines }}" as="l" hint-placeholder-count="2"><p style="margin: 0">{{ l.text }}</p></sc-for>
+<sc-if value="{{ m.hasCites }}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 1px solid #D3CDE2; padding-top: 6px; display: flex; flex-direction: column">
+<span style="font-size: 13px; color: #5B5375">From your notes</span>
+<sc-for list="{{ m.cites }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.open }}" style="min-height: 44px; font-size: 14px; font-weight: 600; color: #A8174F">{{ c.text }}</button></sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; overflow-x: auto; padding: 8px 20px">
+<sc-for list="{{ ph.prompts }}" as="q" hint-placeholder-count="4">
+<button onClick="{{ q.ask }}" style="flex-shrink: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #F6C9DA; color: #6B0F35; font-weight: 500">{{ q.text }}</button>
+</sc-for>
+</div>
+<form onSubmit="{{ ph.send }}" style="margin: 0; display: flex; gap: 8px; padding: 6px 20px 14px">
+<input aria-label="Your question" placeholder="{{ ph.w.askPh }}" value="{{ ph.question }}" onChange="{{ ph.onQuestion }}" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 1px solid #8C84A3; border-radius: 24px; padding: 0 18px; background: #FFFFFF">
+<button type="submit" aria-label="Send" style="width: 48px; height: 48px; border-radius: 24px; background: #C4205E; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18V4M5 10l6-6 6 6"></path></svg></button>
+</form>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.isSettings }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 44px 20px 32px; display: flex; flex-direction: column; gap: 32px">
+<div style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
+<button onClick="{{ ph.goHome }}" style="min-height: 44px; color: #A8174F; font-weight: 600; padding-right: 16px">Back</button>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em">Settings</h1>
+</div>
+
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Your profile</h2>
+<div style="display: flex; align-items: center; gap: 16px">
+<span style="flex-shrink: 0; width: 72px; height: 72px; border-radius: 36px; overflow: hidden; background: {{ ph.meCard.bg }}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px"><sc-if value="{{ ph.meCard.has }}" hint-placeholder-val="{{ false }}"><img src="{{ ph.meCard.src }}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ ph.meCard.none }}" hint-placeholder-val="{{ true }}">{{ ph.meCard.initial }}</sc-if></span>
+<div style="display: flex; flex-direction: column; align-items: flex-start">
+<label data-pick="" style="position: relative; min-height: 44px; color: #A8174F; font-weight: 600; display: flex; align-items: center; cursor: pointer">Change photo<input type="file" accept="image/*" onChange="{{ ph.meCard.onFile }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<sc-if value="{{ ph.meCard.has }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ph.meCard.clear }}" style="min-height: 44px; color: #A8174F; font-weight: 600">Remove photo</button></sc-if>
+</div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Name<input value="{{ ph.meCard.name }}" onChange="{{ ph.meCard.setName }}" placeholder="Your name" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 14px; background: #FFFFFF; font-weight: 400"></label>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Status<input value="{{ ph.meCard.status }}" onChange="{{ ph.meCard.setStatus }}" maxlength="60" placeholder="How are you today?" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 14px; background: #FFFFFF; font-weight: 400"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ ph.meCard.ideas }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; background: #DFDAEB; font-size: 15px; font-weight: 500">{{ o.text }}</button></sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5B5375">{{ ph.meCard.help }}</p>
+</div>
+</section>
+
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Your partner</h2>
+<sc-if value="{{ ph.them.paired }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="flex-shrink: 0; width: 56px; height: 56px; border-radius: 28px; overflow: hidden; background: {{ ph.them.bg }}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 24px"><sc-if value="{{ ph.them.has }}" hint-placeholder-val="{{ false }}"><img src="{{ ph.them.src }}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ ph.them.none }}" hint-placeholder-val="{{ true }}">{{ ph.them.initial }}</sc-if></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 18px; overflow-wrap: anywhere">{{ ph.them.name }}</span><span style="font-size: 14px; color: #5B5375">{{ ph.them.line }}</span></div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Nickname<input value="{{ ph.them.nick }}" onChange="{{ ph.them.setNick }}" placeholder="{{ ph.them.name }}" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 14px; background: #FFFFFF; font-weight: 400"></label>
+<p style="margin: 0; font-size: 14px; color: #5B5375; margin-top: -8px">Only you see the nickname.</p>
+<sc-if value="{{ ph.unlink.idle }}" hint-placeholder-val="{{ true }}"><button onClick="{{ ph.unlink.ask }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">Unpair phones</button></sc-if>
+<sc-if value="{{ ph.unlink.asking }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0">{{ ph.unlink.text }}</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ ph.unlink.no }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">Cancel</button>
+<button onClick="{{ ph.unlink.yes }}" style="min-height: 48px; border-radius: 24px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Unpair</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ ph.them.alone }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; color: #5B5375">Not paired. Nothing you add leaves this phone.</p>
+<button onClick="{{ ph.pairNow }}" style="min-height: 48px; border-radius: 24px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Pair our phones</button>
+</div>
+</sc-if>
+</section>
+
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 18px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Preferences</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 500">New notes start as</span>
+<div role="group" aria-label="New notes start as" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ ph.prefs.note }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; border-radius: 12px; text-align: center; font-size: 15px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 500">New dates start as</span>
+<div role="group" aria-label="New dates start as" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ ph.prefs.date }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; border-radius: 12px; text-align: center; font-size: 15px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for>
+</div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Remind me before a date<select value="{{ ph.prefs.remind }}" onChange="{{ ph.prefs.setRemind }}" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 14px; background: #FFFFFF; font-weight: 400"><option value="">No reminder</option><option value="1 hour">1 hour before</option><option value="1 day">1 day before</option><option value="2 days">2 days before</option></select></label>
+<div>
+<sc-for list="{{ ph.prefs.switches }}" as="o" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #D3CDE2">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ o.label }}</span><span style="font-size: 14px; color: #5B5375">{{ o.text }}</span></span>
+<button role="switch" aria-checked="{{ o.on }}" aria-label="{{ o.label }}" onClick="{{ o.toggle }}" style="flex-shrink: 0; width: 60px; height: 44px; display: flex; align-items: center"><span style="box-sizing: border-box; width: 60px; height: 34px; border-radius: 17px; padding: 3px; display: flex; justify-content: {{ o.side }}; background: {{ o.bg }}"><span style="width: 28px; height: 28px; border-radius: 14px; background: #FFFFFF"></span></span></button>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Your data</h2>
+<p style="margin: 0; color: #5B5375">{{ ph.dataText }}</p>
+<button onClick="{{ ph.backup }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">Save a backup</button>
+<sc-if value="{{ ph.erase.idle }}" hint-placeholder-val="{{ true }}"><button onClick="{{ ph.erase.ask }}" style="min-height: 44px; color: #A8174F; font-weight: 600; text-align: center">Erase everything I added</button></sc-if>
+<sc-if value="{{ ph.erase.asking }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0">{{ ph.erase.text }}</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ ph.erase.no }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">Cancel</button>
+<button onClick="{{ ph.erase.yes }}" style="min-height: 48px; border-radius: 24px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Erase</button>
+</div>
+</div>
+</sc-if>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.isNote }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 44px 20px 28px; display: flex; flex-direction: column; gap: 18px">
+<button onClick="{{ ph.sel.back }}" style="flex-shrink: 0; align-self: flex-start; min-height: 44px; color: #A8174F; font-weight: 600; padding-right: 16px">Back</button>
+<header style="flex-shrink: 0">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere">{{ ph.sel.text }}</h1>
+<p style="margin: 8px 0 0; color: #5B5375">{{ ph.sel.facts }}</p>
+<p style="margin: 2px 0 0; color: #5B5375">{{ ph.sel.whenLong }}</p>
+</header>
+<sc-if value="{{ ph.sel.photos.has }}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ ph.sel.photos.items }}" as="o" hint-placeholder-count="1"><img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px"></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ ph.sel.theirs }}" hint-placeholder-val="{{ false }}">
+<section style="flex-shrink: 0; background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<span style="padding: 5px 11px; border-radius: 14px; font-size: 14px; font-weight: 600; background: {{ ph.sel.bg }}; color: {{ ph.sel.fg }}">{{ ph.sel.label }}</span>
+<p style="margin: 0">{{ ph.sel.ownerText }}</p>
+</section>
+</sc-if>
+<sc-if value="{{ ph.sel.mine }}" hint-placeholder-val="{{ true }}">
+<div style="flex-shrink: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ ph.sel.feelings }}" as="f" hint-placeholder-count="4">
+<button onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 48px; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 600; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button>
+</sc-for>
+</div>
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Who can see this?</h2>
+<div role="group" aria-label="Who can see this" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ ph.sel.share.opts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; border-radius: 12px; text-align: center; font-size: 15px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5B5375">{{ ph.sel.share.help }}</p>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ ph.sel.reading }}" hint-placeholder-val="{{ true }}">
+<div style="flex-shrink: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ ph.sel.hasStory }}" hint-placeholder-val="{{ true }}">
+<section style="background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 19px; line-height: 1.15">The story</h2>
+<p style="margin: 0; font-size: 17px">{{ ph.sel.story }}</p>
+<sc-for list="{{ ph.sel.parts }}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid #D3CDE2">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600; color: #5B5375">{{ b.title }}</h3>
+<sc-for list="{{ b.lines }}" as="l" hint-placeholder-count="1"><p style="margin: 0">{{ l.text }}</p></sc-for>
+</div>
+</sc-for>
+</section>
+</sc-if>
+<sc-if value="{{ ph.sel.hasRaw }}" hint-placeholder-val="{{ false }}">
+<section style="padding: 0 18px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #5B5375">What you first wrote</h2>
+<p style="margin: 0; color: #5B5375">{{ ph.sel.raw }}</p>
+</section>
+</sc-if>
+<sc-if value="{{ ph.sel.noStory }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #5B5375">You haven't written how you found this out. Add the moment and AI will break it down.</p></sc-if>
+<button onClick="{{ ph.sel.startEdit }}" style="min-height: 48px; border-radius: 24px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">{{ ph.sel.editLabel }}</button>
+<button onClick="{{ ph.sel.flip }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">{{ ph.sel.flipLabel }}</button>
+<button onClick="{{ ph.sel.remove }}" style="min-height: 44px; color: #A8174F; font-weight: 600; text-align: center">Delete note</button>
+</div>
+</sc-if>
+<sc-if value="{{ ph.sel.editing }}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">What happened?<textarea value="{{ ph.ed.raw }}" onChange="{{ ph.ed.setRaw }}" style="height: 150px; box-sizing: border-box; width: 100%; resize: none; border: 1px solid #8C84A3; border-radius: 20px; padding: 16px; background: #FFFFFF; font-size: 17px; font-weight: 400; line-height: 1.4"></textarea></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Date<input type="date" value="{{ ph.ed.date }}" onChange="{{ ph.ed.setDate }}" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 12px; background: #FFFFFF; font-weight: 400"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Time<input type="time" value="{{ ph.ed.time }}" onChange="{{ ph.ed.setTime }}" style="box-sizing: border-box; width: 100%; min-width: 0; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 12px; background: #FFFFFF; font-weight: 400"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label data-pick="" style="position: relative; overflow: hidden; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #8C84A3; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 6h4l1.500-2h5L14 6h4v10H2z"></path><circle cx="10" cy="10.500" r="3"></circle></svg>Take photo<input type="file" accept="image/*" capture="environment" onChange="{{ ph.ed.photos.onFiles }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<label data-pick="" style="position: relative; overflow: hidden; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #8C84A3; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V3M6 7l4-4 4 4M3 13v4h14v-4"></path></svg>Upload<input type="file" accept="image/*" multiple="" onChange="{{ ph.ed.photos.onFiles }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+</div>
+<sc-if value="{{ ph.ed.photos.has }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ ph.ed.photos.items }}" as="o" hint-placeholder-count="1">
+<div style="position: relative"><img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px"><button type="button" onClick="{{ o.remove }}" aria-label="{{ o.removeAria }}" style="position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><span style="width: 28px; height: 28px; border-radius: 14px; background: #1F1833; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"></path></svg></span></button></div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<button onClick="{{ ph.ed.save }}" style="min-height: 48px; border-radius: 24px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Improve and save</button>
+<button onClick="{{ ph.ed.cancel }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">Cancel</button>
+</div>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.isDates }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 52px 20px 28px; display: flex; flex-direction: column; gap: 28px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em">Dates</h1>
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">{{ ph.cal.month }}</h2>
+<div style="display: flex">
+<button onClick="{{ ph.cal.prev }}" aria-label="Previous month" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#1F1833" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l-6 6 6 6"></path></svg></button>
+<button onClick="{{ ph.cal.nextMonth }}" aria-label="Next month" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#1F1833" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l6 6-6 6"></path></svg></button>
+</div>
+</div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 13px; color: #5B5375"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{ ph.cal.cells }}" as="c" hint-placeholder-count="31">
+<button onClick="{{ c.pick }}" aria-label="{{ c.aria }}" aria-pressed="{{ c.on }}" style="grid-column-start: {{ c.start }}; box-sizing: border-box; height: 46px; border-radius: 14px; border: 2px solid {{ c.ring }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 500; line-height: 1.1; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.day }}<span style="width: 7px; height: 7px; border-radius: 4px; background: {{ c.dot }}"></span></button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: #5B5375">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #C4205E"></span>Yours</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #14788A"></span>{{ ph.w.theirs }}</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #1F1833"></span>Important</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #8C84A3"></span>Past</span>
+</div>
+</section>
+<section style="flex-shrink: 0; background: #FFFFFF; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 19px; line-height: 1.15">{{ ph.day.title }}</h2>
+<sc-for list="{{ ph.day.events }}" as="v" hint-placeholder-count="1">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid #D3CDE2">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ v.name }}</span><span style="font-size: 14px; color: #5B5375">{{ v.meta }}</span></span>
+<sc-if value="{{ v.canEdit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ v.edit }}" aria-label="{{ v.editAria }}" style="min-height: 44px; color: #A8174F; font-weight: 600; padding: 0 4px">Edit</button></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ ph.day.photos.has }}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ ph.day.photos.items }}" as="o" hint-placeholder-count="1"><img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px"></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ ph.day.empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #5B5375">Nothing on this day.</p></sc-if>
+<sc-if value="{{ ph.day.hasNext }}" hint-placeholder-val="{{ true }}"><button onClick="{{ ph.goBrief }}" style="min-height: 48px; border-radius: 24px; background: #C4205E; color: #FFFFFF; font-weight: 600; text-align: center">Get ready</button></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ ph.day.add }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">{{ ph.day.addLabel }}</button>
+<button onClick="{{ ph.addDay }}" style="min-height: 48px; border-radius: 24px; border: 1px solid #8C84A3; font-weight: 600; text-align: center">Important day</button>
+</div>
+</section>
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Show in iPhone Calendar</h2>
+<button role="switch" aria-checked="{{ ph.sync.on }}" aria-label="Show in iPhone Calendar" onClick="{{ ph.sync.toggle }}" style="flex-shrink: 0; width: 60px; height: 44px; display: flex; align-items: center"><span style="box-sizing: border-box; width: 60px; height: 34px; border-radius: 17px; padding: 3px; display: flex; justify-content: {{ ph.sync.side }}; background: {{ ph.sync.bg }}"><span style="width: 28px; height: 28px; border-radius: 14px; background: #FFFFFF"></span></span></button>
+</div>
+<p style="margin: 0; color: #5B5375">{{ ph.sync.text }}</p>
+<sc-if value="{{ ph.sync.on }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer"><input type="checkbox" checked="{{ ph.sync.hide }}" onChange="{{ ph.sync.toggleHide }}" style="flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: #C4205E"><span>Hide details there. {{ ph.sync.example }}</span></label>
+</sc-if>
+</section>
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">Important days</h2>
+<div>
+<sc-for list="{{ ph.days }}" as="d" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #D3CDE2">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ d.name }}</span><span style="font-size: 14px; color: #5B5375">{{ d.when }}</span></span>
+<span style="flex-shrink: 0; font-weight: 600">{{ d.away }}</span>
+</div>
+</sc-for>
+</div>
+</section>
+<section style="flex-shrink: 0; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15">How dates went</h2>
+<button onClick="{{ ph.logDate }}" style="min-height: 44px; color: #A8174F; font-weight: 600; padding: 0 4px">Log a date</button>
+</div>
+<p style="margin: 0 0 12px; font-size: 14px; color: #5B5375">Only you see these.</p>
+<sc-for list="{{ ph.past }}" as="d" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid #D3CDE2">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ d.place }}</span><span style="font-size: 14px; color: #5B5375">{{ d.when }}</span></span>
+<sc-if value="{{ d.liked }}" hint-placeholder-val="{{ true }}"><span>{{ ph.w.enjoyed }}: {{ d.liked }}</span></sc-if>
+<sc-if value="{{ d.lesson }}" hint-placeholder-val="{{ true }}"><span style="color: #5B5375">Next time: {{ d.lesson }}</span></sc-if>
+<sc-if value="{{ d.pics.has }}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ d.pics.items }}" as="o" hint-placeholder-count="1"><img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px"></sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.isBrief }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 44px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+<button onClick="{{ ph.goDates }}" style="flex-shrink: 0; align-self: flex-start; min-height: 44px; color: #A8174F; font-weight: 600; padding-right: 16px">Back to dates</button>
+<header style="flex-shrink: 0; margin-bottom: 6px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em">{{ ph.w.before }}</h1>
+<p style="margin: 6px 0 0; color: #5B5375">{{ ph.next.place }}, {{ ph.next.when }}</p>
+</header>
+<sc-for list="{{ ph.brief }}" as="b" hint-placeholder-count="4">
+<section style="flex-shrink: 0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; background: {{ b.bg }}; color: {{ b.fg }}">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 19px; line-height: 1.15">{{ b.title }}</h2>
+<sc-for list="{{ b.items }}" as="i" hint-placeholder-count="3"><p style="margin: 0">{{ i.text }}</p></sc-for>
+</section>
+</sc-for>
+</main>
+</sc-if>
+
+<sc-if value="{{ ph.inApp }}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 8px 24px; background: #FFFFFF; border-top: 1px solid #D3CDE2">
+<button onClick="{{ ph.goHome }}" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ ph.cHome }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.500C20 15.300 12 20 12 20z"></path></svg>Home</button>
+<button onClick="{{ ph.goNotes }}" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ ph.cNotes }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"></path></svg>Notes</button>
+<button onClick="{{ ph.goAdd }}" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ ph.cAdd }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Add</button>
+<button onClick="{{ ph.goDates }}" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ ph.cDates }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM4 11h16M8 3v4M16 3v4"></path></svg>Dates</button>
+<button onClick="{{ ph.goAsk }}" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ ph.cAsk }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"></path></svg>Ask</button>
+</nav>
+</sc-if>
+
+<sc-if value="{{ ph.hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 20px; right: 20px; bottom: 100px; padding: 14px 18px; border-radius: 16px; background: #1F1833; color: #FFFFFF; font-weight: 500">{{ ph.toast }}</div>
+</sc-if>
+
+<sc-if value="{{ ph.formOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(31,24,51,0.55); display: flex; align-items: flex-end">
+<form onSubmit="{{ ph.saveForm }}" role="dialog" aria-label="{{ ph.form.title }}" style="margin: 0; width: 100%; max-height: 800px; overflow-y: auto; box-sizing: border-box; background: #FFFFFF; border-radius: 28px 28px 0 0; padding: 26px 20px 30px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 25px; line-height: 1.15">{{ ph.form.title }}</h2>
+<sc-for list="{{ ph.form.fields }}" as="x" hint-placeholder-count="2">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">{{ x.label }}<input type="{{ x.type }}" value="{{ x.value }}" onChange="{{ x.set }}" style="box-sizing: border-box; width: 100%; height: 48px; border: 1px solid #8C84A3; border-radius: 14px; padding: 0 14px; background: #FFFFFF; font-weight: 400"></label>
+</sc-for>
+<sc-if value="{{ ph.form.hasPhotos }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label data-pick="" style="position: relative; overflow: hidden; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #8C84A3; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 6h4l1.500-2h5L14 6h4v10H2z"></path><circle cx="10" cy="10.500" r="3"></circle></svg>Take photo<input type="file" accept="image/*" capture="environment" onChange="{{ ph.form.photos.onFiles }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<label data-pick="" style="position: relative; overflow: hidden; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 1px solid #8C84A3; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V3M6 7l4-4 4 4M3 13v4h14v-4"></path></svg>Upload<input type="file" accept="image/*" multiple="" onChange="{{ ph.form.photos.onFiles }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+</div>
+<sc-if value="{{ ph.form.photos.has }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ ph.form.photos.items }}" as="o" hint-placeholder-count="1">
+<div style="position: relative"><img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px"><button type="button" onClick="{{ o.remove }}" aria-label="{{ o.removeAria }}" style="position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><span style="width: 28px; height: 28px; border-radius: 14px; background: #1F1833; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"></path></svg></span></button></div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ ph.form.hasShare }}" hint-placeholder-val="{{ false }}">
+<section style="flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Who can see this?</h2>
+<div role="group" aria-label="Who can see this" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ ph.form.share.opts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; border-radius: 12px; text-align: center; font-size: 15px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5B5375">{{ ph.form.share.help }}</p>
+</section>
+</sc-if>
+<sc-if value="{{ ph.form.error }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-weight: 500; color: #A8174F">{{ ph.form.error }}</p></sc-if>
+<sc-if value="{{ ph.form.canRemove }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ ph.form.remove }}" style="min-height: 44px; color: #A8174F; font-weight: 600; text-align: center">Remove this date</button></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button type="button" onClick="{{ ph.closeForm }}" style="min-height: 52px; border-radius: 26px; border: 1px solid #8C84A3; text-align: center; font-weight: 600">Cancel</button>
+<button type="submit" style="min-height: 52px; border-radius: 26px; background: #C4205E; color: #FFFFFF; text-align: center; font-weight: 600">Save</button>
+</div>
+</form>
+</div>
+</sc-if>
+
+</div>
+</section>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":1010}}'>
+const FEEL = {
+  love: { label: 'Loves', bg: '#C4205E', fg: '#FFFFFF' },
+  like: { label: 'Likes', bg: '#F6C9DA', fg: '#6B0F35' },
+  dislike: { label: 'Dislikes', bg: '#D3CDE2', fg: '#2A2145' },
+  no: { label: 'Hard no', bg: '#1F1833', fg: '#FFFFFF' }
+};
+const CATS = ['Food', 'Places', 'Music', 'Personality', 'Love language', 'Dates', 'Boundaries', 'Other'];
+const STORIES = {
+  'Iced matcha, less sweet': { ago: 9, time: '16:10', raw: 'we went to a small cafe and she smiled when i ordered her matcha less sweet' },
+  'Last-minute plan changes': { ago: 16, time: '19:40', raw: 'i moved our dinner an hour before, she got upset cuz i changed the plan' },
+  'Loud, crowded bars': { ago: 23, time: '21:00', raw: 'we tried a bar after the night market. she hates loud places and we left early' }
+};
+const SAMPLE = [
+  ['Iced matcha, less sweet', 'Food', 'love', 'said'],
+  ['Very spicy food', 'Food', 'dislike', 'said'],
+  ['Quiet cafés', 'Places', 'like', 'said'],
+  ['Loud, crowded bars', 'Places', 'no', 'said'],
+  ['Slow R&B on long drives', 'Music', 'love', 'said'],
+  ['Quality time, phones away', 'Love language', 'love', 'guess'],
+  ['Last-minute plan changes', 'Boundaries', 'no', 'said'],
+  ['Being pushed to reply fast', 'Boundaries', 'dislike', 'said'],
+  ['People who are direct', 'Personality', 'like', 'said'],
+  ['Walks near the water', 'Dates', 'like', 'guess']
+].map((n, i) => ({ id: i + 1, text: n[0], cat: n[1], feel: n[2], src: n[3], shared: i === 0 || i === 4, ...(STORIES[n[0]] || {}) }));
+const PARTNER_SAMPLE = [
+  ['Home-cooked dinners', 'Food', 'love', 'said', true],
+  ['Being on time', 'Boundaries', 'like', 'said', false],
+  ['Horror movies', 'Dates', 'no', 'said', true],
+  ['Being interrupted at work', 'Boundaries', 'dislike', 'guess', false],
+  ['Long calls before bed', 'Love language', 'love', 'guess', false]
+].map((n, i) => ({ id: i + 1, text: n[0], cat: n[1], feel: n[2], src: n[3], shared: n[4] }));
+const QR = (() => {
+  let d = '', r = 7;
+  const box = (x, y) => (x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16);
+  for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) { r = (r * 73 + 41) % 1009; if (!box(x, y) && r % 2) d += 'M' + x + ' ' + y + 'h1v1h-1z'; }
+  [[0, 0], [18, 0], [0, 18]].forEach(([x, y]) => { d += 'M' + x + ' ' + y + 'h7v1h-7zM' + x + ' ' + (y + 6) + 'h7v1h-7zM' + x + ' ' + (y + 1) + 'h1v5h-1zM' + (x + 6) + ' ' + (y + 1) + 'h1v5h-1zM' + (x + 2) + ' ' + (y + 2) + 'h3v3h-3z'; });
+  return d;
+})();
+const readPhoto = (file) => new Promise((done) => {
+  const reader = new FileReader();
+  reader.onerror = () => done(null);
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => done(null);
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      done(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+const DAY = 86400000;
+const noon = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+const daysTo = (d) => Math.round((noon(d) - noon(new Date())) / DAY);
+const away = (n) => (n < 0 ? 'already passed' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days');
+const longDate = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+const nextSaturday = () => { const d = noon(new Date()); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d; };
+const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const fromIso = (s) => new Date(s + 'T12:00:00');
+const shift = (n) => { const d = noon(new Date()); d.setDate(d.getDate() + n); return isoOf(d); };
+const clock = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
+const whenText = (d, t) => [d && longDate(fromIso(d)), clock(t)].filter(Boolean).join(', ');
+const shortDate = (d) => fromIso(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const nowTime = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+function yearly(m, d) {
+  const now = noon(new Date());
+  const x = new Date(now.getFullYear(), m, d, 12);
+  return x < now ? new Date(now.getFullYear() + 1, m, d, 12) : x;
+}
+const QUIZ = [
+  ["What meal reminds you of home?", 'The meal that reminds her of home is '],
+  ["What song have you had on repeat lately?", 'The song she has on repeat is '],
+  ["Do you like surprises, or knowing the plan?", 'She prefers '],
+  ["What helps when you've had a bad day?", 'On a bad day she likes '],
+  ["Which flowers do you like, if any?", 'Her favourite flowers are ']
+];
+const FORMS = {
+  log: { title: 'Log a date', fields: [['a', 'Where did you go?', 'text'], ['date', 'Date', 'date'], ['b', 'What did she enjoy?', 'text'], ['c', 'What would you do differently?', 'text']], need: ['a', 'date'], error: 'Add where you went and the date.' },
+  day: { title: 'Add an important day', fields: [['a', 'What day is it?', 'text'], ['date', 'Date', 'date']], need: ['a', 'date'], error: 'Add a name and a date.' },
+  plan: { title: 'Plan a date', fields: [['a', 'What are you doing?', 'text'], ['date', 'Date', 'date'], ['time', 'Time', 'time']], need: ['a', 'date'], error: 'Add what you are doing and a date.' },
+  follow: { title: 'Add a follow-up', fields: [['a', 'What did she mention, or what did you promise?', 'text']], need: ['a'], error: 'Write what to follow up on.' }
+};
+
+function guessFeel(s) {
+  const t = s.toLowerCase().replace(/love languages?/g, '');
+  if (/hard no|never again|can't stand|allergic|hate|deal ?breaker/.test(t)) return 'no';
+  if (/dislike|(doesn't|does not|don't|not) (really )?(like|enjoy|want|love|into)|not a fan|annoy|upset|\bmad\b|avoid/.test(t)) return 'dislike';
+  if (/love|favou?rite|obsess|adore/.test(t)) return 'love';
+  if (/enjoy|prefer|\b(is|really|she's) into |happy|smiled|excited|laughed/.test(t) || /like/.test(t.replace(/(looks?|felt|feels?|seems?|was|sounds?) like/g, ''))) return 'like';
+  return null;
+}
+function guessCat(s) {
+  const t = s.toLowerCase();
+  const rules = [
+    ['Love language', /love language|quality time|words of|gift|acts of|physical touch|\bhugs?\b|letter|flowers?|compliment/],
+    ['Boundaries', /last.minute|pressure|pushed|rushed|jealous|space|alone|\blate\b|lying|liar|ghost|boundar/],
+    ['Music', /music|song|r&b|concert|band|singer|playlist|k-?pop|jazz|rock|album/],
+    ['Food', /food|\beat|matcha|coffee|tea\b|spicy|sushi|ramen|pizza|cake|chocolate|seafood|dessert|drink|noodle|chicken|fruit|cook/],
+    ['Places', /place|beach|caf[eé]|mall|bar\b|bars\b|crowd|museum|park|city|club|mountain|travel|restaurant/],
+    ['Dates', /date|walk|movie|picnic|drive|dinner|arcade|sunset/],
+    ['Personality', /people|person|funny|humou?r|honest|direct|\bkind\b|confident|shy|calm|patient|rude|arrogan/]
+  ];
+  const hit = rules.find((r) => r[1].test(t));
+  return hit ? hit[0] : 'Other';
+}
+const FIXES = { u: 'you', ur: 'your', dont: "don't", doesnt: "doesn't", didnt: "didn't", cant: "can't", wont: "won't", isnt: "isn't", wasnt: "wasn't", im: "I'm", ive: "I've", shes: "she's", hes: "he's", thats: "that's", cuz: 'because', coz: 'because', cos: 'because', bc: 'because', abt: 'about', rly: 'really', smth: 'something', tmrw: 'tomorrow', resto: 'restaurant', fav: 'favourite', mins: 'minutes', i: 'I', jelea: 'Jelea' };
+function tidy(raw) {
+  let t = raw.replace(/[‘’]/g, "'").replace(/\bw\/ ?/gi, 'with ').replace(/[ \t]+/g, ' ').replace(/ ([,.!?;])/g, '$1').trim();
+  t = t.replace(/[A-Za-z']+/g, (w) => FIXES[w.toLowerCase()] && !/^[A-Z]{2,}$/.test(w) ? FIXES[w.toLowerCase()] : w);
+  t = t.split(/\n+/).map((p) => p.trim()).filter(Boolean).map((p) => (/[.!?]$/.test(p) ? p : p + '.')).join(' ');
+  return t.replace(/(^|[.!?] +)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+}
+const REACT = /annoy|enjoyed|upset|\bmad\b|happy|smil|laugh|excited|quiet about|cried|sad\b|tired|angry|surprised|bored|blush|thank/i;
+const clausesOf = (raw) => raw.replace(/[‘’]/g, "'").split(/[.;!?\n]+/)
+  .map((s) => s.split(/,|\bbut\b|\band (?=(?:(?:[a-z]+ ){1,2}(?:loves?|loved|likes?|liked|hates?|hated|enjoys?|enjoyed)|she|he|they|her|we|i|also|really|loves?|loved|likes?|liked|hates?|hated|dislikes?|enjoy(?:s|ed)?|adores?|doesn't|can't)\b)/i).map((c) => (c || '').trim()).filter((c) => c.length > 1))
+  .filter((s) => s.length);
+function learn(raw) {
+  const out = [];
+  clausesOf(raw).forEach((sentence) => {
+    let last = null;
+    sentence.forEach((c) => {
+      let feel = guessFeel(c);
+      if (!feel && last && c.split(' ').length <= 5 && !/^(and |so )?(we|i|so|because|then|it|he|they|after|she|when)\b/i.test(c)) feel = last;
+      if (!feel) return;
+      last = feel;
+      let t = c.replace(/^(?!(?:we|i|everyone|they|it) )[a-z]+ (?=(?:loved?s?|liked?s?|hated?s?|enjoy(?:s|ed)|prefers) )/i, '')
+        .replace(/^(and |also )*((she|he|they)('s)? |(my|your) partner |jelea )?((also|really|absolutely|just|is) )*(loved?s?|liked?s?|hated?s?|dislikes?|enjoy(s|ed)?|adores?|prefers?|into|(doesn't|does not|didn't) (really )?(like|enjoy|want|love)|can't stand) +/i, '')
+        .replace(/^(and |also )*(?:she|he|they|(?:my|your) partner|[a-z]+) (was |got |felt |seemed )?(so |really )?(annoyed|upset|mad|happy|excited|smiled|laughed) (because|when|that) /i, 'When ').replace(/^the (?=[a-z])/, '').trim() || c;
+      out.push({ text: cap(t), cat: guessCat(t), feel, src: REACT.test(c) ? 'guess' : 'said' });
+    });
+  });
+  return out;
+}
+function parseNotes(raw) {
+  const got = learn(raw);
+  const whole = raw.trim().replace(/[.!?]+$/, '');
+  return got.length || whole.length < 2 ? got : [{ text: cap(whole), cat: guessCat(whole), feel: 'like', src: 'guess' }];
+}
+function breakdown(text) {
+  const all = clausesOf(text).reduce((a, s) => a.concat(s), []).map((c) => c.replace(/^and /i, ''));
+  const got = learn(text);
+  const lower = (t) => (/^I\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+  const react = all.filter((c) => REACT.test(c));
+  const part = (title, list) => ({ title, lines: list.map((x) => ({ text: x })) });
+  const events = all.filter((c) => !guessFeel(c) && !REACT.test(c) && !/^her /i.test(c) && !got.some((g) => g.text === cap(c)));
+  const parts = [
+    part('What happened', events.map(cap)),
+    part('How she reacted', react.length ? react.map(cap) : events.length ? ["You didn't say. Add it if you remember."] : []),
+    part('What it tells you', got.map((g) => FEEL[g.feel].label + ': ' + lower(g.text))),
+    part('Next time', got.map((g) => (g.feel === 'no' || g.feel === 'dislike' ? 'Avoid: ' : 'Do again: ') + lower(g.text)))
+  ];
+  return parts.filter((p) => p.lines.length);
+}
+const names = (list) => list.map((n) => n.text).join('; ');
+function answer(q, notes, ctx) {
+  const t = q.toLowerCase();
+  if (/birthday|anniversar|important day/.test(t)) {
+    const d = ctx.days.filter((x) => !/birthday|anniversar/.test(t) || (/birthday/.test(t) && /birthday/i.test(x.name)) || (/anniversar/.test(t) && /anniversar/i.test(x.name)));
+    if (d.length) return { lines: d.map((x) => x.name + ': ' + x.when + ', ' + x.away + '.'), cites: [] };
+  }
+  if (/next date|upcoming|when.*(date|see her)/.test(t)) {
+    const p = (ctx.plans || []).filter((x) => x.iso >= shift(0)).sort((a, b) => (a.iso < b.iso ? -1 : 1));
+    return { lines: p.length ? p.map((x) => x.place + ': ' + whenText(x.iso, x.time) + ', ' + away(daysTo(fromIso(x.iso))) + '.') : ['No date is planned yet.'], cites: [] };
+  }
+  if (/follow|promise|mention|bring up|talk about/.test(t)) {
+    const open = ctx.follow.filter((x) => !x.done);
+    return { lines: open.length ? ['Still open:', ...open.map((x) => x.text)] : ["Nothing is open. You've followed up on everything."], cites: [] };
+  }
+  if (/last date|last time|how did|went/.test(t) && ctx.past.length) {
+    const p = ctx.past[0];
+    return { lines: [p.place + '.', p.liked && 'She enjoyed: ' + p.liked + '.', p.lesson && 'Next time: ' + p.lesson + '.'].filter(Boolean), cites: [] };
+  }
+  const by = (...f) => notes.filter((n) => f.includes(n.feel));
+  const bad = [...by('no'), ...by('dislike')];
+  const good = [...by('love'), ...by('like')];
+  const out = (lines, cites) => {
+    const g = cites.filter((n) => n.src === 'guess').length;
+    if (g) lines.push(g === 1 ? 'One of these is your guess, so check it with her.' : g + ' of these are your guesses, so check them with her.');
+    return { lines, cites: cites.map((n) => n.id) };
+  };
+  const unknown = { lines: ["You haven't noted that yet, so I won't guess. Ask her, then add what she says."], cites: [] };
+  if (!notes.length) return unknown;
+  if (/avoid|hate|dislike|not do|don't|careful|hard no/.test(t)) return bad.length ? out(['Hard no: ' + (names(by('no')) || 'none noted'), 'Dislikes: ' + (names(by('dislike')) || 'none noted')], bad) : unknown;
+  if (/\bdates?\b|plan|saturday|sunday|weekend|take her|tonight/.test(t)) {
+    const pick = ['Places', 'Food', 'Dates', 'Music'].map((c) => good.find((n) => n.cat === c)).filter(Boolean);
+    if (!pick.length) return unknown;
+    const no = by('no').slice(0, 2);
+    const lines = ['Build it around what she already enjoys: ' + names(pick) + '.'];
+    if (no.length) lines.push('Stay clear of: ' + names(no) + '.');
+    return out(lines, [...pick, ...no]);
+  }
+  if (/gift|surprise|give her|buy/.test(t)) return by('love').length ? out(['Start from what she loves: ' + names(by('love')) + '.', 'Something small that shows you remembered fits best.'], by('love')) : unknown;
+  if (/summar|everything|overview|about her|tell me/.test(t)) return out(Object.keys(FEEL).filter((f) => by(f).length).map((f) => FEEL[f].label + ': ' + names(by(f))), notes.filter((n) => n.src === 'guess'));
+  const cat = CATS.find((c) => t.includes(c.toLowerCase().replace(/s$/, '')));
+  const words = t.split(/[^a-zé&]+/).filter((w) => w.length > 3 && !/^(does|like|likes|love|loves|what|when|which|about|jelea|with|would|should|enjoy|kind|favou?rite)$/.test(w));
+  let hits = notes.filter((n) => words.some((w) => n.text.toLowerCase().includes(w)));
+  if (!hits.length && cat) hits = notes.filter((n) => n.cat === cat);
+  if (!hits.length && /what.*(love|like)/.test(t) && !words.length) hits = good;
+  return hits.length ? out(hits.map((n) => FEEL[n.feel].label + ': ' + n.text), hits) : unknown;
+}
+
+class App {
+  constructor(host, me) {
+    this.host = host;
+    this.me = me;
+    const mine = me === 'a';
+    this.state = { tab: 'home', nextId: 100, filter: 'All', search: '', draft: '', pending: null, addError: false, sel: null, toast: '', question: '', quiz: 0, form: null,
+      at: null, review: null, edit: null, from: 'notes', month: null, day: null, sync: false, hide: true, photos: [], owner: 'mine', paired: false, ob: 'name', obError: '',
+      avatar: '', status: mine ? '' : 'Busy week, free on Saturday', nick: '', confirm: '', prefs: { note: false, date: true, remind: '1 day', ai: true, lock: true },
+      name: mine ? '' : 'Jelea',
+      notes: mine ? SAMPLE : PARTNER_SAMPLE,
+      plans: mine ? [{ id: 1, place: 'Dinner somewhere quiet', iso: isoOf(nextSaturday()), time: '18:30', shared: true }] : [{ id: 1, place: 'Picnic by the river', iso: shift(11), time: '16:00', shared: true }],
+      follow: mine ? [{ id: 1, text: 'Ask how her presentation went', done: false }, { id: 2, text: 'Send the playlist you promised', done: false }, { id: 3, text: 'She wants to try pottery', done: false }] : [{ id: 1, text: 'Ask about the new project at work', done: false }],
+      days: mine ? [{ id: 1, name: 'Her birthday', m: 2, d: 14, shared: false }, { id: 2, name: 'The day we met', m: 9, d: 5, shared: true }] : [],
+      past: mine ? [{ id: 1, iso: shift(-9), place: 'Coffee and a walk', liked: 'the window seat, walking after', lesson: 'leave more time, it felt rushed' }, { id: 2, iso: shift(-23), place: 'Night market', liked: 'the dessert stalls', lesson: 'go earlier, before the crowd' }] : [],
+      chat: [{ who: 'ai', lines: ["Ask me what she likes, what to avoid, or for a date idea."], cites: [] }] };
+    this.chatEl = null;
+    this.chatRef = (el) => { this.chatEl = el; };
+  }
+  setState(x) { this.state = { ...this.state, ...x }; this.host.forceUpdate(); }
+  after() {
+    const s = this.state;
+    if (!this.chatEl || (this.seenChat === s.chat && this.seenTab === s.tab)) return;
+    this.seenChat = s.chat; this.seenTab = s.tab;
+    const mine = this.chatEl.querySelectorAll('[data-who="me"]');
+    const el = mine[mine.length - 1];
+    if (el) this.chatEl.scrollTop += el.getBoundingClientRect().top - this.chatEl.getBoundingClientRect().top - 12;
+  }
+  partner() { return this.state.nick.trim() || this.other.state.name.trim() || 'your partner'; }
+  setPref(k, val) { this.setState({ prefs: { ...this.state.prefs, [k]: val } }); }
+  settings() {
+    const s = this.state, o = this.other.state, real = o.name.trim() || 'Your partner';
+    const face = (x, bg) => ({ has: !!x.avatar, none: !x.avatar, src: x.avatar, initial: (x.name.trim() || '?').charAt(0).toUpperCase(), bg });
+    const ask = (key, text, yes) => ({ asking: s.confirm === key, idle: s.confirm !== key, text, ask: () => this.setState({ confirm: key }), no: () => this.setState({ confirm: '' }), yes });
+    const two = (k) => [['Only me', false], ['Shared', true]].map(([label, val]) => ({ label, on: s.prefs[k] === val, bg: s.prefs[k] === val ? (val ? '#C4205E' : '#1F1833') : '#E4E0EE', fg: s.prefs[k] === val ? '#FFFFFF' : '#3A3157', pick: () => this.setPref(k, val) }));
+    const sw = (k, label, text) => ({ label, text, on: s.prefs[k], side: s.prefs[k] ? 'flex-end' : 'flex-start', bg: s.prefs[k] ? '#C4205E' : '#8C84A3', toggle: () => this.setPref(k, !this.state.prefs[k]) });
+    const count = s.notes.length + s.plans.length + s.days.length + s.past.length;
+    return {
+      meCard: { ...face(s, this.me === 'a' ? '#1F1833' : '#14788A'), name: s.name, status: s.status,
+        onFile: (e) => { const file = (e.target.files || [])[0]; e.target.value = ''; if (file) readPhoto(file).then((src) => (src ? this.setState({ avatar: src }) : this.say("That photo couldn't be opened. Try another one."))); },
+        clear: () => this.setState({ avatar: '' }), setName: (e) => this.setState({ name: e.target.value }), setStatus: (e) => this.setState({ status: e.target.value }),
+        ideas: ['Busy today', 'Free tonight', 'Thinking of you'].map((text) => ({ text, pick: () => this.setState({ status: text }) })),
+        help: s.paired ? cap(this.partner()) + ' sees your name, photo and status.' : 'Your partner sees your name, photo and status after you pair.' },
+      them: { ...face(o, this.me === 'a' ? '#14788A' : '#1F1833'), paired: s.paired, alone: !s.paired, name: real, nick: s.nick, setNick: (e) => this.setState({ nick: e.target.value }),
+        line: 'Paired' + (o.status.trim() ? '. ' + o.status.trim() : ''), hasStatus: s.paired && !!o.status.trim(), status: o.status.trim() },
+      unlink: ask('unpair', "You will no longer see each other's shared notes and dates. You each keep what you added.", () => {
+        this.other.setState({ paired: false, confirm: '', sel: null, tab: 'home' });
+        this.setState({ paired: false, confirm: '' });
+        this.say('Unpaired'); this.other.say('You were unpaired. Your own notes are still here.');
+      }),
+      erase: ask('erase', 'This deletes your notes, dates and follow-ups' + (s.paired ? ', and removes what you shared from the other phone' : '') + ". It can't be undone without a backup.", () => {
+        this.setState({ notes: [], plans: [], days: [], past: [], follow: [], pending: null, review: null, draft: '', photos: [], sel: null, day: null, month: null, confirm: '' });
+        this.say('Everything you added was erased');
+      }),
+      prefs: { note: two('note'), date: two('date'), remind: s.prefs.remind, setRemind: (e) => this.setPref('remind', e.target.value),
+        switches: [sw('ai', 'Clean up notes with AI', s.prefs.ai ? 'Fixes your wording before you save.' : 'Your own words are kept as you wrote them.'), sw('lock', 'Lock with Face ID', 'Asks each time the app opens.')] },
+      dataText: count + (count === 1 ? ' item' : ' items') + ' added by you.' + (s.paired ? ' Shared ones are on both phones.' : ' All kept on this phone.'),
+      backup: () => this.say('The real app would save a file to your Files app.')
+    };
+  }
+  v(text) {
+    if (this.me === 'a') return text;
+    const n = this.partner();
+    return text.replace(/\bShe\b/g, cap(n)).replace(/\bHer\b/g, cap(n) + "'s").replace(/reminds her\b/g, 'reminds ' + n).replace(/\b(she|her)\b/g, n);
+  }
+  shareVm(on, set, kind) {
+    const s = this.state, who = cap(this.partner());
+    const sees = kind === 'note' ? 'this note, its date and photos. Your story and first draft stay on your phone.' : 'this and its photos on the calendar.';
+    return {
+      opts: [['Only me', false], ['Shared', true]].map(([label, val]) => ({ label, on: on === val, bg: on === val ? (val ? '#C4205E' : '#1F1833') : '#E4E0EE', fg: on === val ? '#FFFFFF' : '#3A3157', pick: () => set(val) })),
+      help: !on ? 'Stays on this phone.' : s.paired ? who + ' sees ' + sees : 'After you pair, ' + this.partner() + ' sees ' + sees
+    };
+  }
+  photoVm(list, change) {
+    const items = (list || []).map((src, i) => ({ src, alt: 'Photo ' + (i + 1), removeAria: 'Remove photo ' + (i + 1), remove: () => change((now) => now.filter((_, j) => j !== i)) }));
+    return { has: items.length > 0, items, onFiles: (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      Promise.all(files.map(readPhoto)).then((got) => {
+        const ok = got.filter(Boolean);
+        if (ok.length) change((now) => [...now, ...ok]);
+        if (ok.length < files.length) this.say("That photo couldn't be opened. Try another one.");
+      });
+    } };
+  }
+  say(toast) {
+    clearTimeout(this.timer);
+    this.setState({ toast });
+    this.timer = setTimeout(() => this.setState({ toast: '' }), 2600);
+  }
+  ask(q) {
+    const text = q.trim();
+    if (!text) return;
+    const a = answer(text.replace(/[‘’]/g, "'"), this.state.notes, { days: this.dayList(), follow: this.state.follow, past: this.state.past, plans: this.allPlans() });
+    this.setState({ question: '', chat: [...this.state.chat, { who: 'me', lines: [text], cites: [] }, { who: 'ai', ...a }] });
+  }
+  inbox(key) { return this.state.paired ? this.other.state[key].filter((x) => x.shared).map((x) => ({ ...x, id: 'p' + x.id, theirs: true })) : []; }
+  allPlans() { return [...this.state.plans, ...this.inbox('plans')]; }
+  dayList() {
+    return [...this.state.days, ...this.inbox('days')].map((x) => { const d = yearly(x.m, x.d); return { ...x, n: daysTo(d), when: longDate(d), away: away(daysTo(d)) }; }).sort((a, b) => a.n - b.n);
+  }
+  openForm(kind, vals) { this.setState({ form: { kind, vals: vals || {}, error: '' }, toast: '' }); }
+  saveForm() {
+    const s = this.state, { kind, vals } = s.form, def = FORMS[kind];
+    const v = (k) => (vals[k] || '').trim();
+    if (def.need.some((k) => !v(k))) { this.setState({ form: { ...s.form, error: def.error } }); return; }
+    const id = s.nextId, base = { form: null, nextId: id + 1 };
+    if (kind === 'follow') { this.setState({ ...base, follow: [...s.follow, { id, text: v('a'), done: false }] }); this.say('Follow-up added'); }
+    const seen = s.paired && vals.shared ? '. ' + cap(this.partner()) + ' can see it too.' : '';
+    if (kind === 'day') {
+      const d = fromIso(v('date')), item = { id: vals.id || id, name: v('a'), m: d.getMonth(), d: d.getDate(), shared: !!vals.shared, photos: vals.photos || [] };
+      this.setState({ ...base, days: [...s.days.filter((x) => x.id !== vals.id), item], day: v('date'), month: v('date').slice(0, 7) });
+      this.say('Day saved' + seen);
+    }
+    if (kind === 'plan') {
+      const old = vals.id, item = { id: old || id, place: v('a'), iso: v('date'), time: v('time'), shared: !!vals.shared, photos: vals.photos || [] };
+      this.setState({ ...base, plans: [...s.plans.filter((p) => p.id !== old), item], day: item.iso, month: item.iso.slice(0, 7) });
+      this.say('Date saved' + seen);
+    }
+    if (kind === 'log') {
+      const past = [{ id, iso: v('date'), place: v('a'), liked: v('b'), lesson: v('c'), photos: vals.photos || [] }, ...s.past].sort((a, b) => (a.iso < b.iso ? 1 : -1));
+      const raw = 'We went to ' + v('a') + this.v('. She enjoyed ') + v('b') + '.';
+      const learned = v('b') ? parseNotes('She likes ' + v('b')).map((n) => ({ ...n, src: 'guess', shared: s.prefs.note })) : [];
+      this.setState({ ...base, past, day: v('date'), month: v('date').slice(0, 7), ...(learned.length ? { pending: learned, review: { raw, text: tidy(raw), own: false, date: v('date'), time: '' }, draft: raw, photos: vals.photos || [], at: { date: v('date'), time: '' }, tab: 'add' } : {}) });
+      this.say(learned.length ? 'Date saved. Now check what you learned.' : 'Date saved');
+    }
+  }
+  parts(text) { return breakdown(text).map((p) => ({ ...p, title: this.v(p.title) })); }
+  feelings(current, pick) {
+    return Object.keys(FEEL).map((k) => {
+      const on = k === current;
+      return { label: FEEL[k].label, on, bg: on ? FEEL[k].bg : '#F1EFF6', fg: on ? FEEL[k].fg : '#4A4263', pick: () => pick(k) };
+    });
+  }
+  setup() {
+    const s = this.state, o = this.other, step = (ob) => () => this.setState({ ob, obError: '' });
+    return { name: s.ob === 'name', pair: s.ob === 'pair', show: s.ob === 'show', scan: s.ob === 'scan', done: s.ob === 'done', value: s.name, error: s.obError, qr: QR,
+      setName: (e) => this.setState({ name: e.target.value, obError: '' }),
+      toPair: () => this.setState(this.state.name.trim() ? { ob: 'pair', obError: '' } : { ob: 'name', obError: 'Enter your name so your partner knows it is you.' }),
+      toShow: step('show'), toScan: step('scan'), skip: step(null), start: step(null),
+      doScan: () => { if (o.state.ob !== 'show') { this.setState({ obError: 'No code found. Open Show my QR code on the other phone first.' }); return; } o.setState({ paired: true, ob: 'done' }); this.setState({ paired: true, ob: 'done', obError: '' }); },
+      doneTitle: "You're paired with " + this.partner() };
+  }
+  renderVals() {
+    const s = { ...this.state, tab: this.state.ob ? '' : this.state.tab };
+    const partner = this.partner(), Partner = cap(partner), both = s.paired;
+    const go = (tab) => () => this.setState({ tab, sel: null, edit: null, confirm: '', toast: '' });
+    const today = shift(0);
+    const patch = (id, p) => this.setState({ notes: this.state.notes.map((n) => (n.id === id ? { ...n, ...p } : n)) });
+    const view = (n) => ({ ...n, ...FEEL[n.feel], tone: n.feel === 'no' ? '#FF9DBF' : '#C9C2DC',
+      meta: [n.cat, n.date && shortDate(n.date), n.theirs ? 'from ' + partner : n.shared ? 'shared' : 'only me'].filter(Boolean).join(', '),
+      facts: n.cat + ', ' + (n.theirs ? 'shared by ' + partner : n.src === 'said' ? this.v('she said it') : 'my guess'),
+      hasPhoto: !!(n.photos && n.photos.length), thumb: n.photos && n.photos[0],
+      open: () => this.setState({ sel: n.id, tab: 'note', from: this.state.tab, edit: null, toast: '' }) });
+    const dated = (n) => (n.ago ? { ...n, date: shift(-n.ago), story: tidy(n.raw) } : n);
+    const all = s.notes.map(dated).map(view);
+    const theirs = this.inbox('notes').map(dated).map((n) => ({ ...n, story: null, raw: null, src: null })).map(view);
+    const mineTab = s.owner === 'mine';
+    const shown = (mineTab ? all : theirs).filter((n) => (s.filter === 'All' || n.cat === s.filter) && n.text.toLowerCase().includes(s.search.toLowerCase()));
+    const edit = (i, p) => this.setState({ pending: this.state.pending.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+    const pending = (s.pending || []).map((p, i) => ({ ...p, share: this.shareVm(!!p.shared, (shared) => edit(i, { shared }), 'note'),
+      feelings: this.feelings(p.feel, (feel) => edit(i, { feel })),
+      setText: (e) => edit(i, { text: e.target.value }), setCat: (e) => edit(i, { cat: e.target.value }), setSrc: (e) => edit(i, { src: e.target.value }),
+      remove: () => { const left = this.state.pending.filter((_, j) => j !== i); this.setState({ pending: left.length ? left : null }); } }));
+    const picked = [...all, ...theirs].find((n) => n.id === s.sel);
+    const sentence = both && picked && picked.shared;
+    const sel = picked ? { ...picked, feelings: this.feelings(picked.feel, (feel) => patch(picked.id, { feel })).map((x) => (x.on ? x : { ...x, bg: '#FFFFFF' })),
+      flipLabel: picked.src === 'said' ? 'Mark as my guess' : this.v('She confirmed it'),
+      mine: !picked.theirs, theirs: !!picked.theirs, ownerText: Partner + ' added this note. Only ' + partner + ' can edit or delete it.',
+      photos: this.photoVm(picked.photos, () => {}),
+      share: this.shareVm(!!picked.shared, (shared) => { if (shared === !!picked.shared) return; patch(picked.id, { shared }); this.say(!both ? (shared ? 'It will show for ' + partner + ' after you pair.' : 'Only on this phone.') : shared ? 'Shared. ' + Partner + ' can see it now.' : 'Removed from the other phone. ' + Partner + ' may have already seen it.'); }, 'note'),
+      flip: () => patch(picked.id, { src: picked.src === 'said' ? 'guess' : 'said' }),
+      remove: () => { this.setState({ notes: this.state.notes.filter((n) => n.id !== picked.id), sel: null, tab: this.state.from }); this.say(sentence ? 'Deleted from both phones' : 'Note deleted'); },
+      back: () => this.setState({ tab: this.state.from, sel: null, edit: null }),
+      whenLong: picked.date ? whenText(picked.date, picked.time) : 'No date added',
+      hasStory: !!picked.story, noStory: !picked.story, hasRaw: !!picked.story && picked.raw !== picked.story, parts: picked.story ? this.parts(picked.story) : [],
+      editLabel: picked.story ? 'Edit this note' : 'Add what happened', reading: !s.edit && !picked.theirs, editing: !!s.edit && !picked.theirs,
+      startEdit: () => this.setState({ edit: { raw: picked.raw || '', date: picked.date || today, time: picked.date ? picked.time || '' : nowTime(), photos: picked.photos || [] } })
+    } : { text: '', facts: '', whenLong: '', feelings: [], parts: [], photos: { items: [] }, share: { opts: [] } };
+    const setEd = (k) => (e) => this.setState({ edit: { ...this.state.edit, [k]: e.target.value } });
+    const ed = { raw: '', date: '', time: '', ...s.edit, setRaw: setEd('raw'), setDate: setEd('date'), setTime: setEd('time'), cancel: () => this.setState({ edit: null }),
+      photos: this.photoVm(s.edit && s.edit.photos, (fn) => { const e = this.state.edit; if (e) this.setState({ edit: { ...e, photos: fn(e.photos || []) } }); }),
+      save: () => { const x = this.state.edit; patch(picked.id, { raw: x.raw.trim(), story: tidy(x.raw), date: x.date, time: x.time, photos: x.photos, ago: 0 }); this.setState({ edit: null }); this.say('Note saved'); } };
+    const at = s.at || { date: today, time: nowTime() };
+    const setAt = (k) => (e) => this.setState({ at: { ...at, [k]: e.target.value } });
+    const rv = s.review;
+    const review = rv ? { title: rv.own ? 'Your words' : 'Cleaned up', text: rv.own ? rv.raw : rv.text, when: whenText(rv.date, rv.time) || 'No date added', parts: this.parts(rv.text), help: 'Only what you mark as Shared goes to ' + partner + '.',
+      heading: (s.pending || []).length === 1 ? this.v('Save this about her?') : this.v('Save these about her?'),
+      flipLabel: rv.own ? 'Use the cleaned up version' : 'Keep my own words', flip: () => this.setState({ review: { ...this.state.review, own: !rv.own } }) } : { title: '', text: '', when: '', parts: [], heading: '' };
+    const upcoming = this.allPlans().filter((p) => p.iso >= today).sort((a, b) => (a.iso + a.time < b.iso + b.time ? -1 : 1));
+    const np = upcoming[0];
+    const openPlan = (iso) => this.openForm('plan', { date: iso, time: '18:00', shared: s.prefs.date });
+    const next = np ? { place: np.place, when: whenText(np.iso, np.time), line: whenText(np.iso, np.time) + ', ' + away(daysTo(fromIso(np.iso))), act: go('brief'), actLabel: 'Get ready for this date' }
+      : { place: 'No date planned', when: '', line: 'Pick a day and the app will help you prepare.', act: () => openPlan(today), actLabel: 'Plan a date' };
+    const dayIso = s.day || (np ? np.iso : today);
+    const monthIso = s.month || dayIso.slice(0, 7);
+    const [cy, cm] = monthIso.split('-').map(Number);
+    const moveMonth = (n) => () => this.setState({ month: isoOf(new Date(cy, cm - 1 + n, 1, 12)).slice(0, 7) });
+    const onDay = (iso) => {
+      const d = fromIso(iso);
+      return [
+        ...this.allPlans().filter((p) => p.iso === iso).map((p) => ({ kind: p.theirs ? 'theirs' : 'plan', name: p.place, photos: p.photos, meta: [clock(p.time), p.theirs ? 'added by ' + partner : p.shared ? 'shared' : 'only me', p.iso >= today && s.prefs.remind && 'reminder ' + s.prefs.remind + ' before', s.sync && 'in iPhone Calendar'].filter(Boolean).join(', '), canEdit: !p.theirs, editAria: 'Edit ' + p.place, edit: () => this.openForm('plan', { id: p.id, a: p.place, date: p.iso, time: p.time, shared: p.shared, photos: p.photos }) })),
+        ...[...s.days, ...this.inbox('days')].filter((x) => x.m === d.getMonth() && x.d === d.getDate()).map((x) => ({ kind: 'day', name: x.name, photos: x.photos, meta: 'Every year, ' + (x.theirs ? 'added by ' + partner : x.shared ? 'shared' : 'only me'), canEdit: !x.theirs, editAria: 'Edit ' + x.name, edit: () => this.openForm('day', { id: x.id, a: x.name, date: iso, shared: x.shared, photos: x.photos }) })),
+        ...s.past.filter((p) => p.iso === iso).map((p) => ({ kind: 'past', name: p.place, photos: p.photos, meta: p.liked ? this.v('She enjoyed') + ': ' + p.liked : 'You went on this date' }))
+      ];
+    };
+    const DOT = { theirs: '#14788A', plan: '#C4205E', day: '#1F1833', past: '#8C84A3' };
+    const cells = Array.from({ length: new Date(cy, cm, 0).getDate() }, (_, i) => {
+      const iso = monthIso + '-' + String(i + 1).padStart(2, '0'), ev = onDay(iso), on = iso === dayIso;
+      return { day: i + 1, on, start: i ? 'auto' : String(new Date(cy, cm - 1, 1).getDay() + 1), aria: longDate(fromIso(iso)) + (ev.length ? ', ' + ev.map((v) => v.name).join(', ') : ''),
+        bg: on ? '#1F1833' : 'transparent', fg: on ? '#FFFFFF' : '#1F1833', ring: iso === today && !on ? '#8C84A3' : 'transparent',
+        dot: ev.length ? (on ? '#FFFFFF' : DOT[ev[0].kind]) : 'transparent', pick: () => this.setState({ day: iso, month: monthIso }) };
+    });
+    const events = onDay(dayIso);
+    const future = dayIso >= today;
+    const day = { title: longDate(fromIso(dayIso)), events, photos: this.photoVm(events.reduce((a, v) => a.concat(v.photos || []), []), () => {}), empty: !events.length, hasNext: !!np && np.iso === dayIso, addLabel: future ? 'Plan a date' : 'Log a date',
+      add: () => (future ? openPlan(dayIso) : this.openForm('log', { date: dayIso })) };
+    const sync = { on: s.sync, hide: s.hide, side: s.sync ? 'flex-end' : 'flex-start', bg: s.sync ? '#C4205E' : '#8C84A3',
+      text: s.sync ? 'Your planned dates and important days would appear in the Calendar app. This is a preview, so nothing is sent yet.' : 'Turn this on to see your dates and important days in the Calendar app on your phone.',
+      example: s.hide ? 'Shows as "Plans".' : 'Shows as "' + (np ? np.place : 'Her birthday') + '".',
+      toggle: () => this.setState({ sync: !this.state.sync }), toggleHide: () => this.setState({ hide: !this.state.hide }) };
+    const open = s.follow.filter((u) => !u.done);
+    const quiz = QUIZ[s.quiz % QUIZ.length];
+    const avoidList = [...all.filter((n) => n.feel === 'no'), ...all.filter((n) => n.feel === 'dislike')];
+    const brief = [
+      { title: 'Steer clear of', items: avoidList.slice(0, 4), bg: '#1F1833', fg: '#FFFFFF' },
+      { title: 'Follow up on', items: open },
+      { title: 'From last time', items: s.past[0] && s.past[0].lesson ? [{ text: s.past[0].lesson.charAt(0).toUpperCase() + s.past[0].lesson.slice(1) }] : [] },
+      { title: this.v('Ask her'), items: [{ text: quiz[0] }] },
+      { title: this.v('She loves'), items: all.filter((n) => n.feel === 'love').slice(0, 3) }
+    ].filter((b) => b.items.length).map((b) => ({ bg: '#FFFFFF', fg: '#1F1833', ...b, items: b.items.map((i) => ({ text: i.text })) }));
+    const def = s.form ? FORMS[s.form.kind] : null;
+    const form = def ? { title: s.form.vals.id ? 'Edit this date' : def.title, error: s.form.error, canRemove: !!s.form.vals.id,
+      remove: () => { const key = s.form.kind === 'day' ? 'days' : 'plans'; this.setState({ [key]: this.state[key].filter((p) => p.id !== s.form.vals.id), form: null }); this.say(both && s.form.vals.shared ? 'Deleted from both phones' : 'Date deleted'); }, hasPhotos: s.form.kind !== 'follow', hasShare: s.form.kind === 'plan' || s.form.kind === 'day',
+      photos: this.photoVm(s.form.vals.photos, (fn) => { const x = this.state.form; if (x) this.setState({ form: { ...x, vals: { ...x.vals, photos: fn(x.vals.photos || []) } } }); }),
+      share: this.shareVm(!!s.form.vals.shared, (shared) => this.setState({ form: { ...this.state.form, vals: { ...this.state.form.vals, shared } } }), 'date'),
+      fields: def.fields.map(([k, label, type]) => ({ label: this.v(label), type, value: s.form.vals[k] || '',
+      set: (e) => { const val = e.target.value; this.setState({ form: { ...this.state.form, error: '', vals: { ...this.state.form.vals, [k]: val } } }); } })) } : { title: '', error: '', fields: [], photos: { items: [] }, share: { opts: [] } };
+    const spot = s.tab === 'note' ? s.from : s.tab === 'settings' ? 'home' : s.tab;
+    const tint = (t) => (spot === t ? '#A8174F' : '#5B5375');
+    const pill = (on) => ({ on, bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#1F1833' : '#4A4263' });
+    return {
+      label: this.me === 'a' ? 'Your phone' : cap(s.name.trim() || 'Your partner') + "'s phone", inApp: !s.ob, ob: this.setup(), learnedId: 'learned-' + this.me,
+      w: { partner: Partner, theirs: Partner + "'s", loves: this.v('She loves'), before: this.v('Before you see her'), askTitle: this.v('Ask about her'), askPh: this.v('Does she like sushi?'), said: this.v('She said it'), enjoyed: this.v('She enjoyed'), addPh: this.v('she got annoyed cuz i was late, but she loved the ramen') },
+      owners: [{ label: 'My notes', ...pill(mineTab), pick: () => this.setState({ owner: 'mine' }) }, { label: s.paired ? 'From ' + partner : 'Partner', ...pill(!mineTab), pick: () => this.setState({ owner: 'theirs', filter: 'All', search: '' }) }],
+      emptyText: mineTab ? this.v('Nothing noted here yet. Next time you see her, ask, then add it.') : !both ? 'Pair your phones to see what your partner shares with you.' : s.filter === 'All' && !s.search ? Partner + " hasn't shared any notes yet." : 'No shared notes match.',
+      canPair: !mineTab && !both, canUnpair: !mineTab && both, pairNow: () => this.setState({ ob: 'pair' }),
+      addPhotos: this.photoVm(s.photos, (fn) => this.setState({ photos: fn(this.state.photos) })),
+      ...this.settings(), isSettings: s.tab === 'settings', goSettings: go('settings'),
+      isHome: s.tab === 'home', isNotes: s.tab === 'notes', isAdd: s.tab === 'add', isAsk: s.tab === 'ask',
+      goHome: go('home'), goAdd: go('add'), goAsk: go('ask'), goNotes: () => this.setState({ tab: 'notes', owner: 'mine', filter: 'All', search: '', sel: null, edit: null, toast: '' }),
+      cHome: tint('home'), cNotes: tint('notes'), cAdd: tint('add'), cAsk: tint('ask'),
+      isNote: s.tab === 'note' && !!picked, ed, review, at: { ...at, setDate: setAt('date'), setTime: setAt('time') },
+      cal: { month: new Date(cy, cm - 1, 1, 12).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), cells, prev: moveMonth(-1), nextMonth: moveMonth(1) }, day, sync,
+      isDates: s.tab === 'dates', isBrief: s.tab === 'brief', goDates: go('dates'), goBrief: go('brief'),
+      cDates: s.tab === 'brief' ? '#A8174F' : tint('dates'),
+      next, brief, days: this.dayList(), past: s.past.map((p) => ({ ...p, when: longDate(fromIso(p.iso)), pics: this.photoVm(p.photos, () => {}) })),
+      follow: s.follow.map((u) => ({ ...u, fg: u.done ? '#686080' : '#1F1833', line: u.done ? 'line-through' : 'none',
+        toggle: () => this.setState({ follow: this.state.follow.map((x) => (x.id === u.id ? { ...x, done: !x.done } : x)) }) })),
+      quiz: quiz[0], quizNext: () => this.setState({ quiz: this.state.quiz + 1 }),
+      quizAnswer: () => this.setState({ tab: 'add', pending: null, draft: this.v(quiz[1]), quiz: this.state.quiz + 1 }),
+      addFollow: () => this.openForm('follow'), addDay: () => this.openForm('day', { date: dayIso, shared: s.prefs.date }), logDate: () => this.openForm('log', { date: dayIso <= today ? dayIso : today }),
+      formOpen: !!def, form, closeForm: () => this.setState({ form: null }), saveForm: (e) => { e.preventDefault(); this.saveForm(); },
+      total: all.length,
+      avoid: avoidList,
+      loves: all.filter((n) => n.feel === 'love'),
+      search: s.search, onSearch: (e) => this.setState({ search: e.target.value }),
+      filters: ['All', ...CATS].map((name) => ({ name, on: s.filter === name, bg: s.filter === name ? '#1F1833' : '#DFDAEB', fg: s.filter === name ? '#FFFFFF' : '#1F1833', pick: () => this.setState({ filter: name }) })),
+      shown, noneShown: !shown.length,
+      writing: !s.pending, reviewing: !!s.pending, draft: s.draft, addError: s.addError,
+      onDraft: (e) => this.setState({ draft: e.target.value, addError: false }),
+      example: () => this.setState({ draft: this.v('we went to a small resto and she loved the ramen, but she got annoyed cuz i was 20 mins late'), addError: false }),
+      sort: () => { const raw = this.state.draft.trim(), text = tidy(raw), p = parseNotes(text).map((x) => ({ ...x, shared: s.prefs.note })); this.setState(p.length ? { pending: p, addError: false, at, review: { raw, text, own: !s.prefs.ai, date: at.date, time: at.time } } : { addError: true }); },
+      backToWriting: () => this.setState({ pending: null }),
+      pending, saveLabel: pending.length === 1 ? 'Save 1 note' : 'Save ' + pending.length + ' notes',
+      savePending: () => {
+        const add = this.state.pending.filter((p) => p.text.trim()).map((p, i) => ({ ...p, id: this.state.nextId + i, ...(rv ? { raw: rv.raw, story: rv.own ? rv.raw : rv.text, date: rv.date, time: rv.time } : {}), photos: this.state.photos }));
+        const sent = add.filter((n) => n.shared).length;
+        this.setState({ notes: [...add, ...this.state.notes], nextId: this.state.nextId + add.length, pending: null, review: null, at: null, draft: '', photos: [], owner: 'mine', tab: 'notes', filter: 'All', search: '' });
+        this.say((add.length === 1 ? '1 note saved' : add.length + ' notes saved') + (sent && both ? '. ' + Partner + ' can see ' + (add.length === 1 ? 'it' : sent) + '.' : ''));
+      },
+      chatRef: this.chatRef, question: s.question, onQuestion: (e) => this.setState({ question: e.target.value }),
+      send: (e) => { e.preventDefault(); this.ask(this.state.question); },
+      prompts: ['Summarize her', 'What should I avoid?', 'Plan a date', 'What should I bring up?', 'Gift ideas'].map((x) => this.v(x)).map((text) => ({ text, ask: () => this.ask(text) })),
+      chat: s.chat.map((m) => {
+        const cites = m.cites.map((id) => all.find((n) => n.id === id)).filter(Boolean);
+        return { who: m.who, side: m.who === 'me' ? 'flex-end' : 'flex-start', bg: m.who === 'me' ? '#1F1833' : '#FFFFFF', fg: m.who === 'me' ? '#FFFFFF' : '#1F1833', lines: m.lines.map((text) => ({ text: m.who === 'ai' ? this.v(text) : text })), cites, hasCites: cites.length > 0 };
+      }),
+      hasToast: !!s.toast, toast: s.toast, sel
+    };
+  }
+}
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.make(); }
+  make() {
+    this.a = new App(this, 'a'); this.b = new App(this, 'b');
+    this.a.other = this.b; this.b.other = this.a;
+  }
+  stop() { clearTimeout(this.a.timer); clearTimeout(this.b.timer); }
+  componentDidUpdate() { this.a.after(); this.b.after(); }
+  componentWillUnmount() { this.stop(); }
+  renderVals() {
+    return {
+      phones: [this.a.renderVals(), this.b.renderVals()],
+      inSetup: !this.a.state.paired,
+      skipSetup: () => { this.a.setState({ paired: true, ob: null }); this.b.setState({ paired: true, ob: null }); },
+      reset: () => { this.stop(); this.make(); this.forceUpdate(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

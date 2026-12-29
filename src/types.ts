@@ -1,0 +1,74 @@
+// Data model from PLAN.md section 7. Pairing types arrive with milestone 3.
+export type Feeling = 'love' | 'like' | 'dislike' | 'no'
+export type Source = 'said' | 'guess'
+export const TOPICS = ['Food', 'Places', 'Music', 'Personality', 'Love language', 'Dates', 'Boundaries', 'Other'] as const
+export type Topic = (typeof TOPICS)[number]
+
+export interface Owned {
+  id: string
+  shared: boolean
+  rev: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Note extends Owned {
+  text: string
+  feeling: Feeling
+  topic: Topic
+  source: Source
+  happenedOn?: string
+  happenedAt?: string
+  entryId?: string
+  photoIds: string[]
+}
+
+export interface Breakdown {
+  happened: string[]
+  reaction: string[]
+  tellsYou: string[]
+  nextTime: string[]
+}
+
+export interface Entry {
+  id: string
+  original: string
+  cleaned?: string
+  useOriginal: boolean
+  breakdown?: Breakdown
+  aiState: 'none' | 'waiting' | 'ready' | 'failed'
+  createdAt: string
+}
+
+export interface PlannedDate extends Owned { title: string; date: string; time?: string; photoIds: string[] }
+export interface ImportantDay extends Owned { title: string; month: number; day: number; photoIds: string[] }  // month 1-12
+export interface DateLog { id: string; place: string; date: string; enjoyed?: string; lesson?: string; photoIds: string[] }
+export interface FollowUp { id: string; text: string; done: boolean; kind: 'mentioned' | 'promise'; createdAt: string }
+export interface Photo { id: string; blob: Blob; width: number; height: number }
+
+export type Pronoun = 'she' | 'he' | 'they'
+
+export interface Profile {
+  name: string
+  photoId?: string
+  status?: string
+}
+
+export interface Settings {
+  partnerName: string           // what you call them. Only you see it
+  pronoun: Pronoun
+  defaultNoteShared: boolean
+  defaultDateShared: boolean
+  reminderMinutesBefore: number | null
+  aiEnabled: boolean
+  aiAccessCode?: string
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  partnerName: '',
+  pronoun: 'she',
+  defaultNoteShared: false,
+  defaultDateShared: true,
+  reminderMinutesBefore: 1440,
+  aiEnabled: false,
+}

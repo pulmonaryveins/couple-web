@@ -1,0 +1,24 @@
+/* Device checks screen only (Settings > Device checks). */
+.checks { padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px); overflow-y: auto; height: 100%; box-sizing: border-box; }
+.checks h1 { font-size: 26px; margin: 12px 0 4px; }
+.checks h2 { font-size: 19px; margin: 0 0 8px; }
+.checks p, .checks li { line-height: 1.45; }
+.checks .muted { color: var(--muted); font-size: 14px; }
+.checks section { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin: 14px 0; }
+.checks button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: var(--accent); color: #fff; font-weight: 600; margin: 4px 8px 4px 0; }
+.checks button.secondary { background: transparent; color: var(--link); border: 1px solid var(--field); }
+.checks button:disabled { opacity: .5; }
+.checks input, .checks textarea { width: 100%; min-height: 44px; padding: 10px; border: 1px solid var(--field); border-radius: 14px; font-size: 16px; background: #fff; margin: 4px 0; box-sizing: border-box; }
+.checks textarea { min-height: 90px; }
+.checks label { display: block; font-size: 14px; color: var(--muted); margin-top: 8px; }
+.checks .row { display: flex; gap: 8px; }
+.checks .row > * { flex: 1; }
+.checks .status { font-weight: 600; }
+.checks .status.yes { color: var(--teal); }
+.checks .status.no { color: var(--accent); }
+.checks video { width: 100%; border-radius: 10px; background: #000; }
+.checks .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.checks .thumbs figure { margin: 0; width: 100px; font-size: 12px; color: var(--muted); }
+.checks .thumbs img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; display: block; }
+.checks pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); padding: 10px; border-radius: 8px; font-size: 13px; }
+.checks .case { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; font-size: 14px; }
