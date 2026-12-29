@@ -8,7 +8,7 @@ import { allNotes, useApp } from '../store'
 import type { Note } from '../types'
 import { Icon } from '../ui'
 
-interface Msg { who: 'me' | 'ai'; lines: string[]; noteIds: string[] }
+interface Msg { who: 'me' | 'ai'; lines: string[]; noteIds: string[]; advice?: string[] }
 let kept: Msg[] | null = null   // keeps the chat between tab switches
 
 /** Send only notes the question needs (PLAN.md section 9): matching ones first, at most 60. */
@@ -21,7 +21,7 @@ function relevant(q: string, notes: Note[]) {
 export function Ask() {
   const { go, settings, w } = useApp()
   const notes = useLiveQuery(allNotes, []) ?? []
-  const [chat, setChat] = useState<Msg[]>(() => kept ?? [{ who: 'ai', lines: [`Ask me what ${w.subj} likes, what to avoid, or for a date idea.`], noteIds: [] }])
+  const [chat, setChat] = useState<Msg[]>(() => kept ?? [{ who: 'ai', lines: [`Ask me what ${w.subj} likes, what to avoid, or for a date idea. With AI on, you can also ask for relationship advice.`], noteIds: [] }])
   const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -43,19 +43,22 @@ export function Ask() {
     })
   }
 
-  const ask = async (text: string, quick: boolean) => {
+  const ask = async (text: string) => {
     const q = text.trim()
     if (!q || busy) return
     setQuestion('')
     const withMe = [...chat, { who: 'me' as const, lines: [q], noteIds: [] }]
     setChat(withMe)
-    let a: Answer
-    if (!quick && aiReady(settings)) {
+    let a: Answer & { advice?: string[] }
+    if (aiReady(settings)) {
       setBusy(true)
       try {
-        a = await callAi<Answer>(settings.aiAccessCode!, {
+        a = await callAi<Answer & { advice: string[] }>(settings.aiAccessCode!, {
           mode: 'ask', question: q,
           notes: relevant(q, notes).map((n) => ({ id: n.id, text: n.text.slice(0, 300), feeling: n.feeling, topic: n.topic, source: n.source })),
+          pronoun: settings.pronoun,
+          // The last few turns, so follow-up questions make sense. Only this chat's text, never stories.
+          history: chat.slice(1).slice(-6).map((m) => ({ who: m.who, text: [...m.lines, ...(m.advice ?? [])].join(' ').slice(0, 600) })),
         })
       } catch (e) {
         a = await rules(q)
@@ -68,17 +71,24 @@ export function Ask() {
     setChat([...withMe, { who: 'ai', ...a }])
   }
 
-  const prompts = [`Summarize ${w.obj}`, 'What should I avoid?', 'Plan a date', 'What should I bring up?', 'Gift ideas']
+  const prompts = [`Summarize ${w.obj}`, 'What should I avoid?', 'Plan a date', 'Gift ideas', 'What should I bring up?',
+    ...(settings.aiEnabled ? [`How can I show ${w.obj} I care?`, 'How do I make up after a fight?'] : [])]
   return (
     <main className="split">
       <header style={{ paddingBottom: 12, gap: 6 }}>
         <h1 className="h1">Ask about {w.name}</h1>
-        <p className="small muted">Answers come only from your notes.{!settings.aiEnabled && ' AI is off, so answers use basic rules.'}</p>
+        <p className="small muted">{settings.aiEnabled ? `Facts about ${w.obj} come only from your notes. Advice is general.` : 'Answers come only from your notes. AI is off, so answers use basic rules.'}</p>
       </header>
       <div ref={box} aria-live="polite" className="scroll stack gap14" style={{ padding: '12px 20px' }}>
         {chat.map((m, i) => (
           <div key={i} data-who={m.who} className={`bubble${m.who === 'me' ? ' me' : ''}`} style={{ flexShrink: 0 }}>
             {m.lines.map((l, j) => <p key={j}>{l}</p>)}
+            {!!m.advice?.length && (
+              <div className="cites">
+                <span className="tiny muted">Advice</span>
+                {m.advice.map((l, j) => <p key={j}>{l}</p>)}
+              </div>
+            )}
             {m.noteIds.length > 0 && (
               <div className="cites">
                 <span className="tiny muted">From your notes</span>
@@ -92,9 +102,9 @@ export function Ask() {
         {busy && <div className="bubble muted" style={{ flexShrink: 0 }}>Thinking…</div>}
       </div>
       <div className="hscroll" style={{ margin: 0, padding: '8px 20px' }}>
-        {prompts.map((p) => <button key={p} className="chip soft" style={{ padding: '0 16px' }} onClick={() => ask(p, true)}>{p}</button>)}
+        {prompts.map((p) => <button key={p} className="chip soft" style={{ padding: '0 16px' }} onClick={() => ask(p)}>{p}</button>)}
       </div>
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(question, false) }} style={{ margin: 0, display: 'flex', gap: 8, padding: '6px 20px 14px' }}>
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(question) }} style={{ margin: 0, display: 'flex', gap: 8, padding: '6px 20px 14px' }}>
         <input className="field" style={{ flex: 1, borderRadius: 24, padding: '0 18px' }} aria-label="Your question" placeholder={`Does ${w.subj} like sushi?`} value={question} onChange={(e) => setQuestion(e.target.value)} />
         <button type="submit" aria-label="Send" disabled={busy} style={{ width: 48, height: 48, borderRadius: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{Icon.send}</button>
       </form>
