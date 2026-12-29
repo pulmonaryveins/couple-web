@@ -14,7 +14,7 @@ export async function callAi<T>(code: string, body: object): Promise<T> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-access-code': code },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(55_000),   // the server may try two models, twice
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error ?? `AI returned ${res.status}`)
