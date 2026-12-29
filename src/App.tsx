@@ -7,6 +7,8 @@ import { Icon } from './ui'
 import { Onboarding } from './screens/Onboarding'
 import { Home } from './screens/Home'
 import { Sheet } from './screens/Sheet'
+import { Notes } from './screens/Notes'
+import { Note } from './screens/Note'
 import Checks from './Checks'
 
 const TABS = [
@@ -45,6 +47,8 @@ export default function App() {
   const lit = route.name === 'note' ? route.from : TAB_OF[route.name] ?? route.name
   const screens: Partial<Record<Route['name'], ReactNode>> = {
     home: <Home />,
+    notes: <Notes />,
+    note: route.name === 'note' && <Note key={route.id} id={route.id} from={route.from} />,
   }
 
   return (

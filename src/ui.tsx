@@ -2,7 +2,28 @@ import type { ReactNode } from 'react'
 import { FEEL } from './lib/rules'
 import { savePhotos, usePhotoUrls } from './lib/photos'
 import { useApp } from './store'
-import type { Feeling } from './types'
+import type { Breakdown, Feeling } from './types'
+
+/** The four-part breakdown of a story. */
+export function BreakdownView({ b }: { b: Breakdown }) {
+  const { w } = useApp()
+  const parts: [string, string[]][] = [
+    ['What happened', b.happened],
+    [`How ${w.subj} reacted`, b.reaction.length ? b.reaction : b.happened.length ? ["You didn't say. Add it if you remember."] : []],
+    ['What it tells you', b.tellsYou],
+    ['Next time', b.nextTime],
+  ]
+  return (
+    <>
+      {parts.filter(([, lines]) => lines.length).map(([title, lines]) => (
+        <div key={title} className="stack gap6" style={{ paddingTop: 12, borderTop: '1px solid var(--line)', gap: 4 }}>
+          <h3 className="h3">{title}</h3>
+          {lines.map((l, i) => <p key={i}>{l}</p>)}
+        </div>
+      ))}
+    </>
+  )
+}
 
 const svg = { 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
