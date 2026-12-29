@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { bump, db, newId, nowIso, stamp } from '../db'
 import { deletePhotos } from '../lib/photos'
 import { fromIso } from '../lib/dates'
+import { DateField, TimeField } from '../pickers'
 import { useApp, type FormState } from '../store'
-import { PhotoPicker, ShareToggle } from '../ui'
+import { Btn, Choice, PhotoPicker, ShareToggle } from '../ui'
 
 type Field = [key: string, label: string, type: 'text' | 'date' | 'time']
 
@@ -14,6 +15,7 @@ export function Sheet({ form, onClose }: { form: FormState; onClose: () => void 
   const [photoIds, setPhotoIds] = useState(form.photoIds ?? [])
   const [kind, setKind] = useState<'mentioned' | 'promise'>('mentioned')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [initial] = useState(form.photoIds ?? [])
 
   const def: Record<FormState['kind'], { title: string; fields: Field[]; need: string[]; error: string }> = {
@@ -31,34 +33,40 @@ export function Sheet({ form, onClose }: { form: FormState; onClose: () => void 
     onClose()
   }
 
-  const save = async (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
     if (d.need.some((k) => !v(k))) return setError(d.error)
+    setBusy(true)
+    try { await save() } catch { say("That couldn't be saved. Try again.", 'bad') } finally { setBusy(false) }
+  }
+
+  const save = async () => {
     if (form.kind === 'follow') {
       await db.follow.add({ id: newId(), text: v('a'), done: false, kind, createdAt: nowIso() })
-      say('Follow-up added')
+      say('Follow-up added', 'ok', 'note')
     }
     if (form.kind === 'plan') {
       const patch = { title: v('a'), date: v('date'), time: v('time') || undefined, shared, photoIds }
       const old = form.id ? await db.plans.get(form.id) : undefined
       await db.plans.put(old ? bump(old, patch) : { id: newId(), ...stamp(), ...patch })
-      say('Date saved')
+      say('Date saved', 'ok', 'date')
     }
     if (form.kind === 'day') {
       const dt = fromIso(v('date'))
       const patch = { title: v('a'), month: dt.getMonth() + 1, day: dt.getDate(), shared, photoIds }
       const old = form.id ? await db.days.get(form.id) : undefined
       await db.days.put(old ? bump(old, patch) : { id: newId(), ...stamp(), ...patch })
-      say('Day saved')
+      say('Day saved', 'ok', 'date')
     }
     if (form.kind === 'log') {
       await db.logs.add({ id: newId(), place: v('a'), date: v('date'), enjoyed: v('b') || undefined, lesson: v('c') || undefined, photoIds })
       if (v('b')) {
         await close(true)
-        say('Date saved. Now check what you learned.')
+        say('Date saved. Now check what you learned.', 'ok')
         return go({ name: 'add', draft: `We went to ${v('a')}. ${w.Subj} enjoyed ${v('b')}.`, date: v('date') })
       }
-      say('Date saved')
+      say('Date saved', 'ok', 'date')
     }
     await close(true)
   }
@@ -73,27 +81,28 @@ export function Sheet({ form, onClose }: { form: FormState; onClose: () => void 
 
   return (
     <div className="scrim" onClick={(e) => e.target === e.currentTarget && close(false)}>
-      <form className="sheet" role="dialog" aria-modal="true" aria-label={d.title} onSubmit={save}>
+      <form className="sheet" role="dialog" aria-modal="true" aria-label={d.title} onSubmit={submit}>
         <h2 className="h2">{d.title}</h2>
-        {d.fields.map(([k, label, type]) => (
-          <label key={k} className="lbl">{label}
-            <input className="field" type={type} value={vals[k] ?? ''} onChange={(e) => { setVals({ ...vals, [k]: e.target.value }); setError('') }} />
-          </label>
-        ))}
+        {d.fields.map(([k, label, type]) => {
+          const set = (v: string) => { setVals({ ...vals, [k]: v }); setError('') }
+          const props = { label, value: vals[k] ?? '', onChange: set }
+          return type === 'date' ? <DateField key={k} {...props} /> : type === 'time' ? <TimeField key={k} {...props} /> : (
+            <label key={k} className="lbl">{label}
+              <input className="field" value={props.value} onChange={(e) => set(e.target.value)} />
+            </label>
+          )
+        })}
         {form.kind === 'follow' && (
-          <div className="grid2" style={{ gap: 6 }} role="group" aria-label="What kind of follow-up">
-            <button type="button" className="pick private" aria-pressed={kind === 'mentioned'} onClick={() => setKind('mentioned')}>{w.Subj} mentioned it</button>
-            <button type="button" className="pick private" aria-pressed={kind === 'promise'} onClick={() => setKind('promise')}>I promised</button>
-          </div>
+          <Choice label="What kind of follow-up" hideLabel value={kind} onPick={setKind} options={[['mentioned', `${w.Subj} mentioned it`], ['promise', 'I promised']]} />
         )}
         {form.kind !== 'follow' && <PhotoPicker ids={photoIds} onChange={setPhotoIds} />}
         {(form.kind === 'plan' || form.kind === 'day') && <ShareToggle shared={shared} onChange={setShared} kind="date" />}
         {form.kind === 'log' && <p className="small muted">Only you see how dates went.</p>}
         {error && <p role="alert" className="alert">{error}</p>}
-        {form.id && <button type="button" className="link center" onClick={remove}>{form.kind === 'day' ? 'Remove this day' : 'Remove this date'}</button>}
+        {form.id && <Btn className="link center" working="Removing" onClick={remove}>{form.kind === 'day' ? 'Remove this day' : 'Remove this date'}</Btn>}
         <div className="grid2">
-          <button type="button" className="btn outline" onClick={() => close(false)}>Cancel</button>
-          <button type="submit" className="btn">Save</button>
+          <button type="button" className="btn plain" onClick={() => close(false)}>Cancel</button>
+          <Btn type="submit" busy={busy} working="Saving">Save</Btn>
         </div>
       </form>
     </div>

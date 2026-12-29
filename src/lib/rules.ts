@@ -3,11 +3,11 @@
 import type { Breakdown, Feeling, Note, Source, Topic } from '../types'
 import { TOPICS } from '../types'
 
-export const FEEL: Record<Feeling, { label: string; bg: string; fg: string }> = {
-  love: { label: 'Loves', bg: '#C4205E', fg: '#FFFFFF' },
-  like: { label: 'Likes', bg: '#F6C9DA', fg: '#6B0F35' },
-  dislike: { label: 'Dislikes', bg: '#D3CDE2', fg: '#2A2145' },
-  no: { label: 'Hard no', bg: '#1F1833', fg: '#FFFFFF' },
+export const FEEL: Record<Feeling, { label: string }> = {
+  love: { label: 'Loves' },
+  like: { label: 'Likes' },
+  dislike: { label: 'Dislikes' },
+  no: { label: 'Hard no' },
 }
 
 export const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)

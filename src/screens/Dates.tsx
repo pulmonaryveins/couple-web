@@ -5,16 +5,16 @@ import { addToCalendar } from '../lib/calendar'
 import { away, clock, daysTo, fromIso, inYear, isoOf, longDate, nextYearly, today } from '../lib/dates'
 import { useApp } from '../store'
 import type { DateLog, ImportantDay, PlannedDate, SharedDate, SharedDay } from '../types'
-import { Icon, PhotoGrid } from '../ui'
-
-const DOT = { plan: '#C4205E', theirs: '#14788A', day: '#1F1833', theirDay: '#1F1833', past: '#8C84A3' }
+import { Icon } from '../art'
+import { Btn, Empty, Loading, PhotoGrid } from '../ui'
 
 // theirs / theirDay: the partner's shared items, shown read only.
 type Ev = { kind: 'plan'; item: PlannedDate } | { kind: 'day'; item: ImportantDay } | { kind: 'theirs'; item: SharedDate } | { kind: 'theirDay'; item: SharedDay } | { kind: 'past'; item: DateLog }
 
 export function Dates() {
   const { go, openForm, say, settings, w } = useApp()
-  const plans = useLiveQuery(() => db.plans.toArray(), []) ?? []
+  const loaded = useLiveQuery(() => db.plans.toArray(), [])
+  const plans = loaded ?? []
   const days = useLiveQuery(() => db.days.toArray(), []) ?? []
   const logs = useLiveQuery(() => db.logs.orderBy('date').reverse().toArray(), []) ?? []
   const theirPlans = useLiveQuery(() => db.partnerPlans.toArray(), []) ?? []
@@ -51,19 +51,20 @@ export function Dates() {
       : e.kind === 'day' || e.kind === 'theirDay'
         ? await addToCalendar({ uid: `${e.item.id}@couple-notes`, title: e.item.title, date: isoOf(nextYearly(e.item.month, e.item.day)), yearly: true, alertMinutesBefore: remind })
         : 'cancelled'
-    if (r === 'downloaded') say('Calendar file saved. Open it to add the event.')
+    if (r === 'downloaded') say('Calendar file saved. Open it to add the event.', 'ok')
   }
 
+  if (!loaded) return <main className="screen"><Loading label="Turning the calendar" /></main>
   return (
     <main className="screen">
       <h1 className="h1">Dates</h1>
 
-      <section className="stack gap8">
+      <section className="card" style={{ gap: 10 }}>
         <div className="row">
           <h2 className="h2">{new Date(cy, cm - 1, 1, 12).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2>
           <div style={{ display: 'flex' }}>
-            <button className="icon-btn" aria-label="Previous month" onClick={() => moveMonth(-1)}>{Icon.prev}</button>
-            <button className="icon-btn" aria-label="Next month" onClick={() => moveMonth(1)}>{Icon.next}</button>
+            <button className="icon-btn" aria-label="Previous month" onClick={() => moveMonth(-1)}><Icon name="prev" /></button>
+            <button className="icon-btn" aria-label="Next month" onClick={() => moveMonth(1)}><Icon name="next" /></button>
           </div>
         </div>
         <div className="cal-head" aria-hidden="true">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <span key={d}>{d}</span>)}</div>
@@ -75,23 +76,23 @@ export function Dates() {
               <button key={iso} aria-pressed={on} className={iso === now ? 'today' : undefined} onClick={() => { setDay(iso); setMonth(month) }}
                 aria-label={longDate(fromIso(iso)) + (ev.length ? ', ' + ev.map((e) => ('title' in e.item ? e.item.title : e.item.place)).join(', ') : '')}
                 style={i === 0 ? { gridColumnStart: firstWeekday + 1 } : undefined}>
-                {i + 1}<span className="dot" style={{ background: ev.length ? (on ? '#fff' : DOT[ev[0].kind]) : 'transparent' }} />
+                {i + 1}<span className={`dot ${ev[0]?.kind ?? 'none'}`} />
               </button>
             )
           })}
         </div>
         <div className="legend">
-          <span><span className="dot" style={{ background: DOT.plan }} />{theirPlans.length ? 'Yours' : 'Planned'}</span>
-          {!!theirPlans.length && <span><span className="dot" style={{ background: DOT.theirs }} />{w.Name}'s</span>}
-          <span><span className="dot" style={{ background: DOT.day }} />Important</span>
-          <span><span className="dot" style={{ background: DOT.past }} />Past</span>
+          <span><span className="dot plan" />{theirPlans.length ? 'Yours' : 'Planned'}</span>
+          {!!theirPlans.length && <span><span className="dot theirs" />{w.Name}'s</span>}
+          <span><span className="dot day" />Important</span>
+          <span><span className="dot past" />Past</span>
         </div>
       </section>
 
-      <section className="card lg" style={{ padding: 18 }}>
+      <section key={day} className="card pop">
         <h2 className="h2 sm">{longDate(fromIso(day))}</h2>
         {events.map((e) => (
-          <div key={e.item.id} className="stack gap8" style={{ paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+          <div key={e.item.id} className="stack gap12 part">
             <div className="row">
               <span className="stack" style={{ gap: 2 }}>
                 <span style={{ fontWeight: 600 }}>{'title' in e.item ? e.item.title : e.item.place}</span>
@@ -111,23 +112,23 @@ export function Dates() {
               )}
             </div>
             {e.kind !== 'past' && (e.kind === 'day' || e.kind === 'theirDay' || e.item.date >= now) && (
-              <button className="btn md outline" onClick={() => toCalendar(e)}>Add to iPhone Calendar</button>
+              <Btn className="btn plain" working="Opening" onClick={() => toCalendar(e)}>Add to iPhone Calendar</Btn>
             )}
           </div>
         ))}
         <PhotoGrid ids={events.flatMap((e) => e.item.photoIds)} />
-        {!events.length && <p className="muted">Nothing on this day.</p>}
-        {next && next.date === day && <button className="btn md" onClick={() => go({ name: 'brief' })}>Get ready</button>}
+        {!events.length && <Empty>Nothing on this day.</Empty>}
+        {next && next.date === day && <button className="btn" onClick={() => go({ name: 'brief' })}>Get ready</button>}
         <div className="grid2">
-          <button className="btn md outline" onClick={() => (future
+          <button className="btn plain" onClick={() => (future
             ? openForm({ kind: 'plan', vals: { date: day, time: '18:00' }, shared: settings.defaultDateShared })
             : openForm({ kind: 'log', vals: { date: day } }))}>{future ? 'Plan a date' : 'Log a date'}</button>
-          <button className="btn md outline" onClick={() => openForm({ kind: 'day', vals: { date: day }, shared: settings.defaultDateShared })}>Important day</button>
+          <button className="btn plain" onClick={() => openForm({ kind: 'day', vals: { date: day }, shared: settings.defaultDateShared })}>Important day</button>
         </div>
       </section>
 
-      <section className="stack gap10">
-        <h2 className="h2">Important days</h2>
+      <section className="card" style={{ gap: 6 }}>
+        <h2 className="h2"><Icon name="sparkle" />Important days</h2>
         <div className="stack divided">
           {[...days, ...theirDays].map((d) => ({ d, at: nextYearly(d.month, d.day) })).sort((a, b) => a.at.getTime() - b.at.getTime()).map(({ d, at }) => (
             <div key={d.id} className="row" style={{ padding: '12px 0' }}>
@@ -136,15 +137,15 @@ export function Dates() {
             </div>
           ))}
         </div>
-        {!days.length && !theirDays.length && <p className="muted">Birthdays, anniversaries, the day you met.</p>}
+        {!days.length && !theirDays.length && <Empty>Birthdays, anniversaries, the day you met.</Empty>}
       </section>
 
-      <section className="stack">
+      <section className="card" style={{ gap: 6 }}>
         <div className="row">
-          <h2 className="h2">How dates went</h2>
+          <h2 className="h2"><Icon name="love" />How dates went</h2>
           <button className="link" style={{ padding: '0 4px' }} onClick={() => openForm({ kind: 'log', vals: { date: day <= now ? day : now } })}>Log a date</button>
         </div>
-        <p className="small muted" style={{ margin: '0 0 12px' }}>Only you see these.</p>
+        <p className="small muted">Only you see these.</p>
         <div className="stack divided">
           {logs.map((l) => (
             <div key={l.id} className="stack gap6" style={{ padding: '14px 0' }}>

@@ -6,7 +6,8 @@ import { aiReady, callAi } from '../lib/improve'
 import { answer, type Answer } from '../lib/rules'
 import { allNotes, useApp } from '../store'
 import type { Note } from '../types'
-import { Icon } from '../ui'
+import { Buddy, Icon } from '../art'
+import { Dots, Loading } from '../ui'
 
 interface Msg { who: 'me' | 'ai'; lines: string[]; noteIds: string[]; advice?: string[] }
 let kept: Msg[] | null = null   // keeps the chat between tab switches
@@ -19,8 +20,9 @@ function relevant(q: string, notes: Note[]) {
 }
 
 export function Ask() {
-  const { go, settings, w } = useApp()
-  const notes = useLiveQuery(allNotes, []) ?? []
+  const { go, settings, w, me } = useApp()
+  const loaded = useLiveQuery(allNotes, [])
+  const notes = loaded ?? []
   const [chat, setChat] = useState<Msg[]>(() => kept ?? [{ who: 'ai', lines: [`Ask me what ${w.subj} likes, what to avoid, or for a date idea. With AI on, you can also ask for relationship advice.`], noteIds: [] }])
   const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,7 +47,7 @@ export function Ask() {
 
   const ask = async (text: string) => {
     const q = text.trim()
-    if (!q || busy) return
+    if (!q || busy || !loaded) return
     setQuestion('')
     const withMe = [...chat, { who: 'me' as const, lines: [q], noteIds: [] }]
     setChat(withMe)
@@ -75,13 +77,15 @@ export function Ask() {
     ...(settings.aiEnabled ? [`How can I show ${w.obj} I care?`, 'How do I make up after a fight?'] : [])]
   return (
     <main className="split">
-      <header style={{ paddingBottom: 12, gap: 6 }}>
+      <header>
         <h1 className="h1">Ask about {w.name}</h1>
-        <p className="small muted">{settings.aiEnabled ? `Facts about ${w.obj} come only from your notes. Advice is general.` : 'Answers come only from your notes. AI is off, so answers use basic rules.'}</p>
+        <p className="small">{settings.aiEnabled ? `Facts about ${w.obj} come only from your notes. Advice is general.` : 'Answers come only from your notes. AI is off, so answers use basic rules.'}</p>
       </header>
-      <div ref={box} aria-live="polite" className="scroll stack gap14" style={{ padding: '12px 20px' }}>
+      <div ref={box} aria-live="polite" className="scroll stack gap14" style={{ paddingTop: 12 }}>
         {chat.map((m, i) => (
-          <div key={i} data-who={m.who} className={`bubble${m.who === 'me' ? ' me' : ''}`} style={{ flexShrink: 0 }}>
+          <div key={i} data-who={m.who} className={`say ${m.who}`}>
+            {m.who === 'ai' && <Buddy {...me} size={48} />}
+            <div className="bubble">
             {m.lines.map((l, j) => <p key={j}>{l}</p>)}
             {!!m.advice?.length && (
               <div className="cites">
@@ -97,16 +101,18 @@ export function Ask() {
                 ))}
               </div>
             )}
+            </div>
           </div>
         ))}
-        {busy && <div className="bubble muted" style={{ flexShrink: 0 }}>Thinking…</div>}
+        {busy && <div role="status" className="say"><Buddy {...me} size={48} className="thinking" /><div className="bubble"><p>Thinking<Dots /></p></div></div>}
+        {!loaded && <Loading label="Fetching notes" />}
       </div>
-      <div className="hscroll" style={{ margin: 0, padding: '8px 20px' }}>
-        {prompts.map((p) => <button key={p} className="chip soft" style={{ padding: '0 16px' }} onClick={() => ask(p)}>{p}</button>)}
+      <div className="hscroll" style={{ margin: 0 }}>
+        {prompts.map((p) => <button key={p} className="chip" disabled={busy} onClick={() => ask(p)}>{p}</button>)}
       </div>
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(question) }} style={{ margin: 0, display: 'flex', gap: 8, padding: '6px 20px 14px' }}>
-        <input className="field" style={{ flex: 1, borderRadius: 24, padding: '0 18px' }} aria-label="Your question" placeholder={`Does ${w.subj} like sushi?`} value={question} onChange={(e) => setQuestion(e.target.value)} />
-        <button type="submit" aria-label="Send" disabled={busy} style={{ width: 48, height: 48, borderRadius: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{Icon.send}</button>
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(question) }} className="composer">
+        <input className="field" aria-label="Your question" placeholder={`Does ${w.subj} like sushi?`} value={question} onChange={(e) => setQuestion(e.target.value)} />
+        <button type="submit" aria-label="Send" disabled={busy} className="btn"><Icon name="send" /></button>
       </form>
     </main>
   )

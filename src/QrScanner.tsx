@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
+import { Loading } from './ui'
 
 /** Camera QR reader. Safari has no BarcodeDetector, so frames are decoded with jsQR. Stops the camera on unmount. */
 export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState('')
+  const [live, setLive] = useState(false)
   const done = useRef(onResult)
   done.current = onResult
 
@@ -21,6 +23,7 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
         const v = video.current!
         v.srcObject = stream
         await v.play()
+        setLive(true)
         const tick = () => {
           if (stopped) return
           if (v.videoWidth) {
@@ -44,10 +47,11 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
 
   return (
     <div className="stack gap12">
-      <div style={{ aspectRatio: '1', borderRadius: 28, overflow: 'hidden', border: '3px dashed #C9C2DC', background: '#000' }}>
+      {!live && !error && <Loading label="Starting the camera" now />}
+      <div hidden={!live} style={{ aspectRatio: '1', overflow: 'hidden', borderRadius: 24, background: '#000' }}>
         <video ref={video} playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
       </div>
-      {error && <p role="alert" style={{ fontWeight: 500, color: '#FF9DBF' }}>{error}</p>}
+      {error && <p role="alert" className="alert">{error}</p>}
     </div>
   )
 }

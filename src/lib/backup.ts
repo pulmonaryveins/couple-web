@@ -67,7 +67,7 @@ export async function makeBackup(password: string): Promise<File> {
     days: await db.days.toArray(), logs: await db.logs.toArray(), follow: await db.follow.toArray(), photos,
   }
   const stampDay = new Date().toISOString().slice(0, 10)
-  return new File([await encryptJson(data, password)], `couple-notes-backup-${stampDay}.json`, { type: 'application/json' })
+  return new File([await encryptJson(data, password)], `softspot-backup-${stampDay}.json`, { type: 'application/json' })
 }
 
 /** Replace everything on this phone with the backup. Checks the whole file before touching anything. */

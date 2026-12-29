@@ -3,9 +3,13 @@ import { db, newId, nowIso, stamp } from '../db'
 import { nowTime, today, whenText } from '../lib/dates'
 import { improve, type Improved } from '../lib/improve'
 import type { Learned } from '../lib/rules'
+import { DateField, SelectField, TimeField } from '../pickers'
 import { useApp } from '../store'
-import { TOPICS, type Source, type Topic } from '../types'
-import { BreakdownView, FeelingPicker, Icon, PhotoGrid, PhotoPicker, ShareToggle } from '../ui'
+import { TOPICS, type Source } from '../types'
+import { Icon } from '../art'
+import { BreakdownView, Btn, FeelingPicker, Loading, PhotoGrid, PhotoPicker, ShareToggle } from '../ui'
+
+const TOPIC_OPTIONS = TOPICS.map((t) => [t, t] as const)
 
 type Pending = Learned & { shared: boolean }
 interface Draft { draft: string; date: string; time: string; photoIds: string[]; review: (Improved & { raw: string; own: boolean }) | null; pending: Pending[] | null }
@@ -28,7 +32,7 @@ export function Add({ prefill, prefillDate }: { prefill?: string; prefillDate?: 
     setBusy(true)
     const r = await improve(raw, settings)
     setBusy(false)
-    if (r.aiError) say(`AI unavailable (${r.aiError}). Used basic clean-up.`)
+    if (r.aiError) say(`AI unavailable (${r.aiError}). Used basic clean-up.`, 'bad')
     set({ review: { ...r, raw, own: !r.usedAi && !settings.aiEnabled }, pending: r.notes.map((n) => ({ ...n, shared: settings.defaultNoteShared })) })
   }
 
@@ -46,7 +50,7 @@ export function Add({ prefill, prefillDate }: { prefill?: string; prefillDate?: 
       })))
     })
     kept = null
-    say(list.length === 1 ? '1 note saved' : `${list.length} notes saved`)
+    say(list.length === 1 ? '1 note saved' : `${list.length} notes saved`, 'ok', 'note')
     go({ name: 'notes' })
   }
 
@@ -55,59 +59,56 @@ export function Add({ prefill, prefillDate }: { prefill?: string; prefillDate?: 
   return (
     <main className="screen tight">
       <h1 className="h1">What did you learn?</h1>
-      {!pending || !rv ? (
-        <div className="stack gap14">
-          <label htmlFor="learned" className="muted">
+      {busy ? (
+        <div className="card pop"><Loading label={settings.aiEnabled ? 'Reading your note' : 'Tidying your note'} now scene="write" /><p className="small muted" style={{ textAlign: 'center' }}>Your words are safe. This can take a few seconds.</p></div>
+      ) : !pending || !rv ? (
+        <div className="card">
+          <label htmlFor="learned">
             Write it however it comes out. {settings.aiEnabled ? 'AI' : 'The app'} cleans it up and breaks it down, and you check it before it saves.
           </label>
           <textarea id="learned" className="field" value={d.draft} onChange={(e) => { set({ draft: e.target.value }); setError(false) }}
             placeholder={`${w.subj} got annoyed cuz i was late, but ${w.subj} loved the ramen`} />
           <fieldset style={{ margin: 0, padding: 0, border: 0, minWidth: 0 }}>
-            <legend className="muted" style={{ padding: '0 0 8px' }}>When did it happen?</legend>
+            <legend className="label" style={{ padding: '0 0 8px' }}>When did it happen?</legend>
             <div className="grid2">
-              <label className="lbl">Date<input className="field" type="date" value={d.date} onChange={(e) => set({ date: e.target.value })} /></label>
-              <label className="lbl">Time<input className="field" type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} /></label>
+              <DateField label="Date" optional value={d.date} onChange={(date) => set({ date })} />
+              <TimeField label="Time" value={d.time} onChange={(time) => set({ time })} />
             </div>
           </fieldset>
           <PhotoPicker ids={d.photoIds} onChange={(photoIds) => set({ photoIds })} />
-          <button className="btn" style={{ minHeight: 54 }} disabled={busy} onClick={run}>{busy ? 'Improving…' : 'Improve my note'}</button>
+          <button className="btn" onClick={run}><Icon name="sparkle" />Improve my note</button>
           <button className="link center" onClick={() => { set({ draft: `we went to a small resto and ${w.subj} loved the ramen, but ${w.subj} got annoyed cuz i was 20 mins late` }); setError(false) }}>Try an example</button>
           {error && <p role="alert" className="alert">Write something about {w.obj} first.</p>}
         </div>
       ) : (
-        <div className="stack gap14">
+        <div className="stack gap18 pop">
           <section className="card">
             <div className="stack" style={{ gap: 4 }}>
               <h2 className="h2 sm">{rv.own ? 'Your words' : rv.usedAi ? 'Cleaned up by AI' : 'Cleaned up'}</h2>
               <span className="small muted">{whenText(d.date, d.time) || 'No date added'}</span>
             </div>
-            <p style={{ fontSize: 17 }}>{rv.own ? rv.raw : rv.cleaned}</p>
+            <p className="big-text">{rv.own ? rv.raw : rv.cleaned}</p>
             <PhotoGrid ids={d.photoIds} />
             <button className="link" onClick={() => set({ review: { ...rv, own: !rv.own } })}>{rv.own ? 'Use the cleaned up version' : 'Keep my own words'}</button>
             <BreakdownView b={rv.breakdown} />
           </section>
-          <h2 className="h2" style={{ marginTop: 8 }}>{pending.length === 1 ? `Save this about ${w.obj}?` : `Save these about ${w.obj}?`}</h2>
-          <p className="small muted" style={{ marginTop: -6 }}>Only what you mark as Shared goes to {w.name}, after you pair.</p>
+          <h2 className="h2 on-bg" style={{ marginTop: 8 }}>{pending.length === 1 ? `Save this about ${w.obj}?` : `Save these about ${w.obj}?`}</h2>
+          <p className="small on-bg" style={{ marginTop: -6 }}>Only what you mark as Shared goes to {w.name}, after you pair.</p>
           {pending.map((p, i) => (
-            <div key={i} className="card" style={{ padding: 16 }}>
+            <div key={i} className="card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input aria-label="Note" value={p.text} onChange={(e) => edit(i, { text: e.target.value })}
-                  style={{ flex: 1, minWidth: 0, height: 44, border: 0, borderBottom: '1px solid var(--field)', background: '#fff', fontWeight: 600, fontSize: 17 }} />
-                <button className="icon-btn" aria-label="Remove this note" onClick={() => { const left = pending.filter((_, j) => j !== i); set(left.length ? { pending: left } : { pending: null, review: null }) }}>{Icon.close}</button>
+                <input className="field" aria-label="Note" value={p.text} onChange={(e) => edit(i, { text: e.target.value })} />
+                <button className="icon-btn" aria-label="Remove this note" onClick={() => { const left = pending.filter((_, j) => j !== i); set(left.length ? { pending: left } : { pending: null, review: null }) }}><Icon name="x" /></button>
               </div>
               <FeelingPicker value={p.feeling} onPick={(feeling) => edit(i, { feeling })} />
-              <div className="grid2" style={{ gap: 8 }}>
-                <select className="field" aria-label="Topic" style={{ height: 44, borderRadius: 12, fontSize: 15 }} value={p.topic} onChange={(e) => edit(i, { topic: e.target.value as Topic })}>
-                  {TOPICS.map((t) => <option key={t}>{t}</option>)}
-                </select>
-                <select className="field" aria-label="How you know" style={{ height: 44, borderRadius: 12, fontSize: 15 }} value={p.source} onChange={(e) => edit(i, { source: e.target.value as Source })}>
-                  <option value="said">{w.Subj} said it</option><option value="guess">My guess</option>
-                </select>
+              <div className="grid2 fields">
+                <SelectField bare label="Topic" value={p.topic} options={TOPIC_OPTIONS} onChange={(topic) => edit(i, { topic })} />
+                <SelectField<Source> bare label="How you know" value={p.source} options={[['said', `${w.Subj} said it`], ['guess', 'My guess']]} onChange={(source) => edit(i, { source })} />
               </div>
               <ShareToggle kind="note" shared={p.shared} onChange={(shared) => edit(i, { shared })} />
             </div>
           ))}
-          <button className="btn" style={{ minHeight: 54 }} onClick={save}>{pending.length === 1 ? 'Save 1 note' : `Save ${pending.length} notes`}</button>
+          <Btn working="Saving" onClick={save}>{pending.length === 1 ? 'Save 1 note' : `Save ${pending.length} notes`}</Btn>
           <button className="link center" onClick={() => set({ pending: null, review: null })}>Edit what I wrote</button>
         </div>
       )}

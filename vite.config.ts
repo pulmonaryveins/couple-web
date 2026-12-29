@@ -43,11 +43,11 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Couple notes',
-        short_name: 'Notes',
-        description: 'Private notes for two',
-        theme_color: '#F1EFF6',
-        background_color: '#F1EFF6',
+        name: 'Softspot',
+        short_name: 'Softspot',
+        description: 'Remember what makes them melt',
+        theme_color: '#FFEFE9',
+        background_color: '#FFEFE9',
         display: 'standalone',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

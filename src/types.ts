@@ -1,4 +1,11 @@
 // Data model from PLAN.md section 7. Pairing types arrive with milestone 3.
+export const CRITTERS = ['mochi', 'pip', 'biscuit', 'clover'] as const
+export type Critter = (typeof CRITTERS)[number]
+
+/** What a buddy wears: keys into src/wear.tsx. Anything missing or unknown shows as plain. */
+export interface CritterStyle { color?: string; eyes?: string; hat?: string; face?: string; neck?: string }
+export type Pal = { kind: Critter } & CritterStyle
+
 export type Feeling = 'love' | 'like' | 'dislike' | 'no'
 export type Source = 'said' | 'guess'
 export const TOPICS = ['Food', 'Places', 'Music', 'Personality', 'Love language', 'Dates', 'Boundaries', 'Other'] as const
@@ -62,6 +69,7 @@ export interface Pairing {
   pairedAt: string
 }
 
+export type Theme = 'blush' | 'lavender' | 'peach' | 'night'
 export type Pronoun = 'she' | 'he' | 'they'
 
 export interface Profile {
@@ -78,6 +86,15 @@ export interface Settings {
   reminderMinutesBefore: number | null
   aiEnabled: boolean
   aiAccessCode?: string
+  // Look and feel. Kept on this phone, never synced
+  theme: Theme
+  critter: Critter
+  partnerCritter: Critter
+  critterStyle?: CritterStyle
+  partnerCritterStyle?: CritterStyle
+  animations: boolean
+  sounds: boolean
+  textSize: 'normal' | 'large'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -87,4 +104,10 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultDateShared: true,
   reminderMinutesBefore: 1440,
   aiEnabled: false,
+  theme: 'blush',
+  critter: 'mochi',
+  partnerCritter: 'pip',
+  animations: true,
+  sounds: false,
+  textSize: 'normal',
 }

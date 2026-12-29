@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, getKV, setKV } from './db'
-import { DEFAULT_SETTINGS, type Pairing, type Profile, type Pronoun, type Settings, type SharedProfile } from './types'
+import type { SavedKind } from './scenes'
+import { DEFAULT_SETTINGS, type Pairing, type Pal, type Profile, type Pronoun, type Settings, type SharedProfile } from './types'
 import { cap } from './lib/rules'
 
 export function useSettings(): Settings {
@@ -39,17 +40,27 @@ export function wordsFor(s: Settings, theirName = '') {
 }
 export type Words = ReturnType<typeof wordsFor>
 
+export type SettingsTab = 'profile' | 'prefs' | 'partner' | 'data'
+
 export type Route =
-  | { name: 'home' | 'notes' | 'dates' | 'ask' | 'settings' | 'brief' | 'checks' | 'pair' }
+  | { name: 'home' | 'notes' | 'dates' | 'ask' | 'brief' | 'checks' | 'pair' }
+  | { name: 'settings'; tab?: SettingsTab }
   | { name: 'add'; draft?: string; date?: string; photoIds?: string[] }
   | { name: 'note'; id: string; from: Route['name']; theirs?: boolean }
 
 export type FormKind = 'follow' | 'plan' | 'day' | 'log'
 export interface FormState { kind: FormKind; id?: string; vals: Record<string, string>; shared?: boolean; photoIds?: string[] }
 
+export type Mood = 'ok' | 'bad' | 'info'
+
 export interface Ctx {
   go: (r: Route) => void
-  say: (text: string) => void
+  /** Message from the companion. 'ok' plays the saved scene for that kind, 'bad' shakes. */
+  say: (text: string, mood?: Mood, kind?: SavedKind) => void
+  me: Pal     // your buddy and what it wears
+  them: Pal   // your partner's
+  /** Cover the screen with the loading animation while a slow job runs. */
+  work: <T>(label: string, job: () => Promise<T>) => Promise<T>
   openForm: (f: FormState) => void
   route: Route
   settings: Settings

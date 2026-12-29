@@ -384,22 +384,17 @@ interface SharedProfile { name: string; photoId?: string; status?: string; allow
 
 ## 11. Design
 
-**Look:** cool lilac background, dark aubergine for things to avoid, raspberry for main actions and loves.
+**Name:** Softspot. You have a soft spot for them, and the app remembers theirs. The database name, encryption labels and backup app id still say `couple-notes`: changing them would lose data or break pairing.
 
-| Use | Color |
-|---|---|
-| Background | `#F1EFF6` |
-| Text, avoid panel, Only me | `#1F1833` |
-| Main action, loves, Shared, your dates | `#C4205E` |
-| Text links | `#A8174F` |
-| Likes | `#F6C9DA` with `#6B0F35` text |
-| Dislikes | `#D3CDE2` with `#2A2145` text |
-| Partner's dates | `#14788A` |
-| Secondary text | `#5B5375` |
-| Lines | `#D3CDE2` |
-| Field borders, past dates | `#8C84A3` |
+**Look:** soft gradients, white rounded cards, glossy pill buttons and squishy characters. This replaces the prototype's look. Colors live as variables at the top of `src/styles.css`.
 
-- **Fonts:** Bricolage Grotesque for headings, Figtree for text. Bundle them with the app so it works offline.
+- **Themes:** Blush (default), Lavender, Peach and Night, picked in Settings > Preferences with text size, animations and sounds. These stay on the phone and are never synced.
+- **Buddies:** Mochi, Pip, Biscuit and Clover, drawn in `src/art.tsx` with four moods: calm, happy, sad and sleepy. They appear on Home, in every loader, in messages and in empty lists.
+- **Home heart:** fills with each thing they love and is full at 12. Both buddies cuddle it; tap it to add one.
+- **Logo:** `public/logo.svg`. Run `npm run icons` after changing it.
+- **Dress up:** each buddy has a color, eyes, hat, face and neck item, drawn in `src/wear.tsx` and picked in `src/wardrobe.tsx`. Saved on this phone only, and included in backups. Don't rename the item keys.
+- **Motion:** every wait and save is animated. All of it stops when Animations is off or the phone's Reduce Motion is on. The scenes live in `src/scenes.tsx`: the buddies toss a heart while waiting, a note tucks into a heart when saved, and a date is stamped on a calendar.
+- **Fonts:** Fredoka for headings and buttons, Figtree for text. Bundle them with the app so it works offline.
 - **Screen size:** design for 390 x 844.
 - **Touch targets:** at least 44 px. Text contrast at least 4.5:1. Never use color alone for meaning.
 - **Wording:** each person chooses the pronouns used for their partner (`Settings.partnerPronouns`). The prototype uses "she" on one phone and the name on the other.

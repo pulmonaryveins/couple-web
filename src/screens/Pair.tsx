@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { QrScanner } from '../QrScanner'
 import { inviteToQr, newInvite, qrToInvite } from '../lib/pairCrypto'
 import { channel, createMailbox, joinMailbox, newDeviceId, receive, removeMailbox, savePairing, send, type Channel, type Hello } from '../lib/pairing'
 import { saveSettings, useApp } from '../store'
+import { Icon, PairScene, type Mood } from '../art'
+import { BackButton, Btn, Burst, Dots, Loading } from '../ui'
 
 type Step = 'menu' | 'show' | 'scan' | 'confirm' | 'wait' | 'done'
 const POLL_MS = 2000
 
 /** QR pairing (PLAN.md section 8). A shows the code, B scans it and says hello, A confirms and says hello back. */
-export function Pair({ onDone }: { onDone: (paired: boolean) => void }) {
-  const { profile, settings } = useApp()
+export function Pair({ onDone, top }: { onDone: (paired: boolean) => void; top?: ReactNode }) {
+  const { profile, settings, me, them } = useApp()
   const [step, setStep] = useState<Step>('menu')
   const [qr, setQr] = useState('')
   const [expired, setExpired] = useState(false)
@@ -18,6 +20,7 @@ export function Pair({ onDone }: { onDone: (paired: boolean) => void }) {
   const [hello, setHello] = useState<Hello | null>(null)
   const [scanKey, setScanKey] = useState(0)
   const [attempt, setAttempt] = useState(0)
+  const [joining, setJoining] = useState(false)
   const ch = useRef<{ c: Channel; secret: string } | null>(null)
   const deviceId = useRef(newDeviceId())
 
@@ -82,6 +85,7 @@ export function Pair({ onDone }: { onDone: (paired: boolean) => void }) {
   }, [step])
 
   const scanned = async (text: string) => {
+    setJoining(true)
     try {
       const inv = qrToInvite(text)
       const c = await channel(inv.mailbox, inv.secret, 'B')
@@ -92,7 +96,7 @@ export function Pair({ onDone }: { onDone: (paired: boolean) => void }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That code did not work.')
       setScanKey((k) => k + 1)   // restart the camera for another try
-    }
+    } finally { setJoining(false) }
   }
 
   const accept = async () => {
@@ -105,67 +109,96 @@ export function Pair({ onDone }: { onDone: (paired: boolean) => void }) {
   }
 
   const err = error && <p role="alert" className="alert">{error}</p>
+  const scene = (mood?: Mood) => <PairScene me={me} them={them} mood={mood} />
 
   if (step === 'show') return (
-    <main className="screen onboard" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 80px)' }}>
+    <main className="screen onboard">
+      <BackButton onClick={back} />
       <h1 className="h1">Let them scan this</h1>
-      <p className="muted">On the other phone, choose Scan their code.</p>
-      <div style={{ background: '#fff', borderRadius: 28, padding: 32, opacity: expired ? 0.25 : 1 }}>
+      <section className="card">
+      <p>On the other phone, choose Scan their code.</p>
+      <div style={{ background: '#fff', padding: 24, opacity: expired ? 0.25 : 1 }}>
         {qr ? <QRCodeSVG value={qr} size={512} fgColor="#1F1833" level="M" role="img" aria-label="Pairing QR code" style={{ display: 'block', width: '100%', height: 'auto' }} />
-          : <div style={{ aspectRatio: '1' }} />}
+          : !error && <div style={{ aspectRatio: '1', color: '#4A2F38', display: 'grid', alignContent: 'center' }}><Loading label="Making your code" now /></div>}
       </div>
       {expired ? <><p className="alert">This code expired.</p><button className="btn" onClick={() => setAttempt((n) => n + 1)}>Show a new code</button></>
-        : <p className="small muted">The code works once, for 10 minutes.</p>}
+        : qr && <p className="small muted">Waiting for the other phone. The code works once, for 10 minutes.</p>}
       {err}
-      <button className="link center" onClick={back}>Back</button>
+      {error && !qr && <button className="btn" onClick={() => { setError(''); setAttempt((n) => n + 1) }}>Try again</button>}
+      </section>
     </main>
   )
 
   if (step === 'scan') return (
-    <main className="screen onboard" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 80px)', background: '#1F1833', color: '#fff' }}>
+    <main className="screen onboard">
+      <BackButton onClick={back} />
       <h1 className="h1">Point at their code</h1>
-      <QrScanner key={scanKey} onResult={scanned} />
-      {error && <p role="alert" style={{ fontWeight: 500, color: '#FF9DBF' }}>{error}</p>}
-      <button className="link center" style={{ color: '#fff' }} onClick={back}>Back</button>
+      <section className="card">
+        {joining ? <Loading label="Code found. Connecting" now /> : <QrScanner key={scanKey} onResult={scanned} />}
+        {err}
+      </section>
     </main>
   )
 
   if (step === 'confirm') return (
-    <main className="screen onboard">
-      <h1 className="h1">Pair with {hello?.name || 'this phone'}?</h1>
-      <p className="muted">Only pair with your partner's phone. You can unpair later in Settings.</p>
-      {err}
-      <button className="btn" onClick={accept}>Pair</button>
-      <button className="link center" onClick={back}>Cancel</button>
+    <main className="screen moment">
+      <div className="moment-body">
+        {scene()}
+        <h1 className="h1">Pair with {hello?.name || 'this phone'}?</h1>
+        <p className="on-bg">Only pair with your partner's phone. You can unpair later in Settings.</p>
+        {err}
+      </div>
+      <div className="moment-actions">
+        <Btn working="Pairing" onClick={accept}>Pair</Btn>
+        <button className="link center" onClick={back}>Cancel</button>
+      </div>
     </main>
   )
 
   if (step === 'wait') return (
-    <main className="screen onboard">
-      <h1 className="h1">Almost there</h1>
-      <p className="muted">Tap Pair on the other phone.</p>
-      {err}
-      <button className="link center" onClick={back}>Cancel</button>
+    <main className="screen moment">
+      <div className="moment-body">
+        {scene()}
+        <h1 className="h1">Almost there</h1>
+        <p role="status" className="on-bg">Tap Pair on the other phone<Dots /></p>
+        {err}
+      </div>
+      <div className="moment-actions"><button className="link center" onClick={back}>Cancel</button></div>
     </main>
   )
 
   if (step === 'done') return (
-    <main className="screen onboard" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 120px)' }}>
+    <main className="screen moment">
+      <Burst />
+      <div className="moment-body">
+      {scene('happy')}
       <h1 className="h1">You're paired with {settings.partnerName.trim() || hello?.name}</h1>
-      <p>You each choose what to share. Notes start as Only me, and dates start as Shared.</p>
-      <p>Only the person who added something can edit or delete it.</p>
-      <button className="btn" onClick={() => onDone(true)}>Start</button>
+      <section className="card">
+        <p>You each choose what to share. Notes start as Only me, and dates start as Shared.</p>
+        <p>Only the person who added something can edit or delete it.</p>
+      </section>
+      </div>
+      <div className="moment-actions"><button className="btn" onClick={() => onDone(true)}>Start</button></div>
     </main>
   )
 
   return (
-    <main className="screen onboard" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 120px)' }}>
-      <h1 className="h1">Pair with your partner</h1>
-      <p className="muted">What you mark as Shared shows on both phones. Everything else stays on yours.</p>
-      {!profile.name.trim() && <p className="alert">Add your name in Settings first, so your partner knows it is you.</p>}
+    <main className="screen moment">
+      {top}
+      <div className="moment-body">
+        {scene()}
+        <h1 className="h1">Pair with your partner</h1>
+        <section className="card">
+          <p className="fact"><Icon name="mail" /><span><b>Shared</b> shows on both phones.</span></p>
+          <p className="fact"><Icon name="lock" /><span><b>Only me</b> stays on your phone.</span></p>
+        </section>
+        {!profile.name.trim() && <p className="alert">Add your name in Settings first, so your partner knows it is you.</p>}
+      </div>
+      <div className="moment-actions">
       <button className="btn" disabled={!profile.name.trim()} onClick={() => to('show')}>Show my QR code</button>
-      <button className="btn outline" disabled={!profile.name.trim()} onClick={() => to('scan')}>Scan their code</button>
+      <button className="btn plain" disabled={!profile.name.trim()} onClick={() => to('scan')}>Scan their code</button>
       <button className="link center" onClick={() => onDone(false)}>Not now</button>
+      </div>
     </main>
   )
 }

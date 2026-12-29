@@ -1,8 +1,70 @@
-import type { ReactNode } from 'react'
+import { useState, type ButtonHTMLAttributes, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { FEEL } from './lib/rules'
 import { savePhotos, usePhotoUrls } from './lib/photos'
+import { Buddy, Icon, type IconName } from './art'
+import { TossScene, WriteScene } from './scenes'
 import { useApp } from './store'
-import type { Breakdown, Feeling } from './types'
+import type { Breakdown, Feeling, Pal } from './types'
+
+/* ---- Waiting ---- */
+
+/** The buddies at play. Used for every wait; it only appears if the wait is long enough to notice. */
+export function Loading({ label, now, scene = 'toss' }: { label: string; now?: boolean; scene?: 'toss' | 'write' }) {
+  const app = useApp()
+  const me = app?.me ?? { kind: 'mochi' }
+  return (
+    <div role="status" className={`loading${now ? ' now' : ''}`}>
+      {scene === 'write' ? <WriteScene me={me} /> : <TossScene me={me} them={app?.them ?? { kind: 'pip' }} />}
+      <p>{label}<Dots /></p>
+    </div>
+  )
+}
+
+export const Dots = () => <span className="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
+
+/** A button that shows it is working while its handler's promise runs, and can't be pressed twice. */
+export function Btn({ onClick, busy, working, children, className = 'btn', disabled, ...rest }:
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & { onClick?: (e: MouseEvent) => unknown; busy?: boolean; working?: string }) {
+  const [own, setOwn] = useState(false)
+  const on = busy || own
+  const click = async (e: MouseEvent) => {
+    const r = onClick?.(e)
+    if (!(r instanceof Promise)) return
+    setOwn(true)
+    try { await r } finally { setOwn(false) }
+  }
+  return (
+    <button type="button" {...rest} className={className} disabled={disabled || on} aria-busy={on || undefined} onClick={click}>
+      {on ? <span className="btn-busy"><Icon name="love" size={17} />{working ?? 'Working'}<Dots /></span> : children}
+    </button>
+  )
+}
+
+/** Hearts and sparkles bursting from the middle of the screen when something is saved. */
+export function Burst() {
+  return (
+    <div className="burst" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => {
+        const angle = (i / 12) * Math.PI * 2
+        const far = i % 2 ? 150 : 100
+        return <Icon key={i} name={i % 3 ? 'love' : 'sparkle'} size={i % 2 ? 26 : 34}
+          style={{ '--dx': `${Math.round(Math.cos(angle) * far)}px`, '--dy': `${Math.round(Math.sin(angle) * far)}px` } as CSSProperties} />
+      })}
+    </div>
+  )
+}
+
+/** An empty list: what goes here and how to add it. */
+export const Empty = ({ children }: { children: ReactNode }) => {
+  const { me } = useApp()
+  return <div className="empty"><Buddy {...me} mood="sleepy" size={58} /><p className="muted">{children}</p></div>
+}
+
+export const BackButton = ({ onClick, children = 'Back' }: { onClick: () => void; children?: ReactNode }) => (
+  <button type="button" className="back" onClick={onClick}><Icon name="prev" />{children}</button>
+)
+
+/* ---- App pieces ---- */
 
 /** The four-part breakdown of a story. */
 export function BreakdownView({ b }: { b: Breakdown }) {
@@ -16,7 +78,7 @@ export function BreakdownView({ b }: { b: Breakdown }) {
   return (
     <>
       {parts.filter(([, lines]) => lines.length).map(([title, lines]) => (
-        <div key={title} className="stack gap6" style={{ paddingTop: 12, borderTop: '1px solid var(--line)', gap: 4 }}>
+        <div key={title} className="stack part">
           <h3 className="h3">{title}</h3>
           {lines.map((l, i) => <p key={i}>{l}</p>)}
         </div>
@@ -25,50 +87,48 @@ export function BreakdownView({ b }: { b: Breakdown }) {
   )
 }
 
-const svg = { 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
-
-export const Icon = {
-  home: <svg {...svg} width="24" height="24" viewBox="0 0 24 24" strokeWidth="2"><path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z" /></svg>,
-  notes: <svg {...svg} width="24" height="24" viewBox="0 0 24 24" strokeWidth="2"><path d="M5 6h14M5 12h14M5 18h9" /></svg>,
-  add: <svg {...svg} width="24" height="24" viewBox="0 0 24 24" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>,
-  dates: <svg {...svg} width="24" height="24" viewBox="0 0 24 24" strokeWidth="2"><path d="M4 6h16v14H4zM4 11h16M8 3v4M16 3v4" /></svg>,
-  ask: <svg {...svg} width="24" height="24" viewBox="0 0 24 24" strokeWidth="2"><path d="M4 5h16v11H11l-5 4v-4H4z" /></svg>,
-  camera: <svg {...svg} width="20" height="20" viewBox="0 0 20 20" strokeWidth="1.8"><path d="M2 6h4l1.5-2h5L14 6h4v10H2z" /><circle cx="10" cy="10.5" r="3" /></svg>,
-  upload: <svg {...svg} width="20" height="20" viewBox="0 0 20 20" strokeWidth="1.8"><path d="M10 13V3M6 7l4-4 4 4M3 13v4h14v-4" /></svg>,
-  x: <svg {...svg} width="14" height="14" viewBox="0 0 14 14" stroke="#FFFFFF" strokeWidth="2"><path d="M3 3l8 8M11 3l-8 8" /></svg>,
-  close: <svg {...svg} width="20" height="20" viewBox="0 0 20 20" stroke="#5B5375" strokeWidth="2"><path d="M5 5l10 10M15 5L5 15" /></svg>,
-  prev: <svg {...svg} width="22" height="22" viewBox="0 0 22 22" strokeWidth="2"><path d="M13 5l-6 6 6 6" /></svg>,
-  next: <svg {...svg} width="22" height="22" viewBox="0 0 22 22" strokeWidth="2"><path d="M9 5l6 6-6 6" /></svg>,
-  send: <svg {...svg} width="22" height="22" viewBox="0 0 22 22" stroke="#FFFFFF" strokeWidth="2.2"><path d="M11 18V4M5 10l6-6 6 6" /></svg>,
-}
-
-export function Avatar({ photoId, name, size, bg }: { photoId?: string; name: string; size: number; bg: string }) {
+/** The person's photo, or their companion when there is none. */
+export function Avatar({ photoId, pal, size }: { photoId?: string; pal: Pal; size: number }) {
   const [p] = usePhotoUrls(photoId ? [photoId] : [])
   return (
-    <span className="avatar" style={{ width: size, height: size, background: bg, fontSize: size * 0.42 }}>
-      {p ? <img src={p.url} alt="" /> : (name.trim() || '?').charAt(0).toUpperCase()}
+    <span className="avatar" style={{ width: size, height: size }}>
+      {p ? <img src={p.url} alt="" /> : <Buddy {...pal} size={size * 0.8} />}
     </span>
   )
 }
 
-export function FeelingBadge({ feeling }: { feeling: Feeling }) {
-  const f = FEEL[feeling]
-  return <span className="badge" style={{ background: f.bg, color: f.fg }}>{f.label}</span>
-}
+export const FeelingBadge = ({ feeling }: { feeling: Feeling }) => (
+  <span className={`badge is-${feeling}`}><Icon name={feeling} size={18} />{FEEL[feeling].label}</span>
+)
 
-export function FeelingPicker({ value, onPick, white }: { value: Feeling; onPick: (f: Feeling) => void; white?: boolean }) {
+export function FeelingPicker({ value, onPick }: { value: Feeling; onPick: (f: Feeling) => void }) {
   return (
     <div className="grid4" role="group" aria-label="How they feel about it">
-      {(Object.keys(FEEL) as Feeling[]).map((k) => {
-        const on = k === value
-        return (
-          <button key={k} type="button" className="feel" aria-pressed={on} onClick={() => onPick(k)}
-            style={on ? { background: FEEL[k].bg, color: FEEL[k].fg } : white ? { background: '#fff' } : undefined}>{FEEL[k].label}</button>
-        )
-      })}
+      {(Object.keys(FEEL) as Feeling[]).map((k) => (
+        <button key={k} type="button" className={`feel${k === value ? ` is-${k}` : ''}`} aria-pressed={k === value} onClick={() => onPick(k)}>
+          <Icon name={k} size={28} />{FEEL[k].label}
+        </button>
+      ))}
     </div>
   )
 }
+
+/** A row of choices where exactly one is picked. */
+export function Choice<T extends string>({ label, value, options, onPick, hideLabel }: { label: string; value: T; options: [T, ReactNode][]; onPick: (v: T) => void; hideLabel?: boolean }) {
+  return (
+    <div className="stack gap8">
+      {!hideLabel && <span className="label">{label}</span>}
+      <div className="choices" role="group" aria-label={label} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+        {options.map(([v, text]) => <button key={v} type="button" className="pick" aria-pressed={v === value} onClick={() => onPick(v)}>{text}</button>)}
+      </div>
+    </div>
+  )
+}
+
+export const ShareChoice = ({ label, shared, onChange }: { label: string; shared: boolean; onChange: (v: boolean) => void }) => (
+  <Choice label={label} value={shared ? 'shared' : 'me'} onPick={(v) => onChange(v === 'shared')}
+    options={[['me', <><Icon name="lock" size={17} />Only me</>], ['shared', <><Icon name="mail" size={17} />Shared</>]]} />
+)
 
 /** Only me / Shared. Before pairing, the help text says when it takes effect. */
 export function ShareToggle({ shared, onChange, kind }: { shared: boolean; onChange: (v: boolean) => void; kind: 'note' | 'date' }) {
@@ -76,20 +136,17 @@ export function ShareToggle({ shared, onChange, kind }: { shared: boolean; onCha
   const sees = kind === 'note' ? 'this note, its date and photos. Your story and first draft stay on your phone.' : 'this and its photos on the calendar.'
   return (
     <section className="stack gap8">
-      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Who can see this?</h2>
-      <div className="grid2" style={{ gap: 6 }} role="group" aria-label="Who can see this">
-        <button type="button" className="pick private" aria-pressed={!shared} onClick={() => onChange(false)}>Only me</button>
-        <button type="button" className="pick share" aria-pressed={shared} onClick={() => onChange(true)}>Shared</button>
-      </div>
+      <ShareChoice label="Who can see this?" shared={shared} onChange={onChange} />
       <p className="small muted">{!shared ? 'Stays on this phone.' : paired ? `${w.Name} sees ${sees}` : `After you pair, ${w.name} sees ${sees}`}</p>
     </section>
   )
 }
 
-export function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+export function Switch({ on, label, help, onToggle }: { on: boolean; label: string; help?: ReactNode; onToggle: () => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className="switch" onClick={onToggle}>
-      <span><span /></span>
+    <button type="button" role="switch" aria-checked={on} className="switch" onClick={onToggle}>
+      <span className="stack"><span className="label">{label}</span>{help && <span className="small muted">{help}</span>}</span>
+      <span className="track"><span /></span>
     </button>
   )
 }
@@ -98,8 +155,8 @@ export function PhotoGrid({ ids, cols = 2 }: { ids: string[]; cols?: 2 | 3 }) {
   const urls = usePhotoUrls(ids)
   if (!urls.length) return null
   return (
-    <div className={cols === 2 ? 'grid2' : 'grid3'} style={{ gap: 8 }}>
-      {urls.map((u, i) => <img key={u.id} className="thumb" style={{ borderRadius: 16 }} src={u.url} alt={`Photo ${i + 1}`} />)}
+    <div className={cols === 2 ? 'grid2' : 'grid3'}>
+      {urls.map((u, i) => <img key={u.id} className="thumb" src={u.url} alt={`Photo ${i + 1}`} />)}
     </div>
   )
 }
@@ -108,27 +165,35 @@ export function PhotoGrid({ ids, cols = 2 }: { ids: string[]; cols?: 2 | 3 }) {
 export function PhotoPicker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) => void }) {
   const { say } = useApp()
   const urls = usePhotoUrls(ids)
+  const [busy, setBusy] = useState(false)
   const add = async (list: FileList | null) => {
-    const { ids: got, failed } = await savePhotos(Array.from(list ?? []))
-    if (got.length) onChange([...ids, ...got])
-    if (failed) say("That photo couldn't be opened. Try another one.")
+    const files = Array.from(list ?? [])
+    if (!files.length) return
+    setBusy(true)
+    try {
+      const { ids: got, failed } = await savePhotos(files)
+      if (got.length) onChange([...ids, ...got])
+      if (failed) say("That photo couldn't be opened. Try another one.", 'bad')
+    } finally { setBusy(false) }
   }
   return (
-    <div className="stack gap10">
-      <div className="grid2">
-        <label className="photo-pick">{Icon.camera}Take photo
-          <input type="file" accept="image/*" capture="environment" onChange={(e) => { add(e.target.files); e.target.value = '' }} />
-        </label>
-        <label className="photo-pick">{Icon.upload}Upload
-          <input type="file" accept="image/*" multiple onChange={(e) => { add(e.target.files); e.target.value = '' }} />
-        </label>
-      </div>
+    <div className="stack gap12">
+      {busy ? <Loading label="Developing your photo" now /> : (
+        <div className="grid2">
+          <label className="photo-pick"><Icon name="camera" />Take photo
+            <input type="file" accept="image/*" capture="environment" onChange={(e) => { add(e.target.files); e.target.value = '' }} />
+          </label>
+          <label className="photo-pick"><Icon name="picture" />Upload
+            <input type="file" accept="image/*" multiple onChange={(e) => { add(e.target.files); e.target.value = '' }} />
+          </label>
+        </div>
+      )}
       {urls.length > 0 && (
         <div className="grid3">
           {urls.map((u, i) => (
             <div key={u.id} className="thumb-wrap">
               <img className="thumb" src={u.url} alt={`Photo ${i + 1}`} />
-              <button type="button" className="thumb-x" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(ids.filter((x) => x !== u.id))}><span>{Icon.x}</span></button>
+              <button type="button" className="thumb-x" aria-label={`Remove photo ${i + 1}`} disabled={busy} onClick={() => onChange(ids.filter((x) => x !== u.id))}><span><Icon name="x" size={17} /></span></button>
             </div>
           ))}
         </div>
@@ -137,13 +202,13 @@ export function PhotoPicker({ ids, onChange }: { ids: string[]; onChange: (ids: 
   )
 }
 
-export function Confirm({ text, yes, onYes, onNo }: { text: ReactNode; yes: string; onYes: () => void; onNo: () => void }) {
+export function Confirm({ text, yes, working, onYes, onNo }: { text: ReactNode; yes: string; working?: string; onYes: () => unknown; onNo: () => void }) {
   return (
-    <div role="alert" className="card">
+    <div role="alert" className="card ask">
       {typeof text === 'string' ? <p>{text}</p> : <div>{text}</div>}
       <div className="grid2">
-        <button type="button" className="btn md outline" onClick={onNo}>Cancel</button>
-        <button type="button" className="btn md" onClick={onYes}>{yes}</button>
+        <button type="button" className="btn plain" onClick={onNo}>Cancel</button>
+        <Btn working={working} onClick={onYes}>{yes}</Btn>
       </div>
     </div>
   )
