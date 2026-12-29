@@ -46,6 +46,22 @@ export interface DateLog { id: string; place: string; date: string; enjoyed?: st
 export interface FollowUp { id: string; text: string; done: boolean; kind: 'mentioned' | 'promise'; createdAt: string }
 export interface Photo { id: string; blob: Blob; width: number; height: number }
 
+// The only shapes sync may send (PLAN.md rule 2). Built by naming each field, never by copying.
+export interface SharedNote { id: string; rev: number; text: string; feeling: Feeling; topic: Topic; happenedOn?: string; happenedAt?: string; photoIds: string[]; updatedAt: string }
+export interface SharedDate { id: string; rev: number; title: string; date: string; time?: string; photoIds: string[]; updatedAt: string }
+export interface SharedDay { id: string; rev: number; title: string; month: number; day: number; photoIds: string[]; updatedAt: string }
+export interface SharedProfile { name: string; status?: string; photoId?: string }
+
+export interface Pairing {
+  mailbox: string
+  secret: string
+  role: 'A' | 'B'            // A showed the code, B scanned it
+  deviceId: string
+  partnerDeviceId: string
+  partnerName: string        // the name they chose for themselves
+  pairedAt: string
+}
+
 export type Pronoun = 'she' | 'he' | 'they'
 
 export interface Profile {

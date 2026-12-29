@@ -3,12 +3,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { eraseAll, makeBackup, restoreBackup, saveFile } from '../lib/backup'
 import { deletePhotos, savePhotos } from '../lib/photos'
-import { saveProfile, saveSettings, useApp } from '../store'
+import { saveProfile, saveSettings, useApp, usePairing } from '../store'
 import type { Pronoun } from '../types'
 import { Avatar, Confirm, Switch } from '../ui'
 
 export function Settings() {
   const { go, say, profile, settings } = useApp()
+  const pairing = usePairing()
   const count = useLiveQuery(async () => (await Promise.all([db.notes.count(), db.plans.count(), db.days.count(), db.logs.count()])).reduce((a, b) => a + b, 0), []) ?? 0
   const [ask, setAsk] = useState<'' | 'ai' | 'erase' | 'restore'>('')
   const [backupPw, setBackupPw] = useState<{ a: string; b: string } | null>(null)
@@ -91,8 +92,10 @@ export function Settings() {
           ))}
         </div>
         <p className="small muted" style={{ marginTop: -8 }}>Only you see this.</p>
-        <p className="muted">Not paired. Nothing you add leaves this phone.</p>
-        <button className="btn md" onClick={() => say('Pairing comes in the next version.')}>Pair our phones</button>
+        {pairing ? <p className="muted">Paired with {pairing.partnerName}'s phone.</p> : <>
+          <p className="muted">Not paired. Nothing you add leaves this phone.</p>
+          <button className="btn md" onClick={() => go({ name: 'pair' })}>Pair our phones</button>
+        </>}
       </section>
 
       <section className="stack gap18">

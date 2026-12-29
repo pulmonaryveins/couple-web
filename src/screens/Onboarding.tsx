@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { setKV } from '../db'
 import { saveProfile, saveSettings } from '../store'
 import type { Pronoun } from '../types'
+import { Pair } from './Pair'
 
 export function Onboarding() {
-  const [step, setStep] = useState<'name' | 'partner' | 'done'>('name')
+  const [step, setStep] = useState<'name' | 'partner' | 'pair' | 'done'>('name')
   const [name, setName] = useState('')
   const [partner, setPartner] = useState('')
   const [pronoun, setPronoun] = useState<Pronoun>('she')
@@ -18,13 +19,13 @@ export function Onboarding() {
     } else if (step === 'partner') {
       if (!partner.trim()) return setError('Enter what you call them.')
       await saveSettings({ partnerName: partner.trim(), pronoun })
-      setStep('done')
-    } else {
-      navigator.storage?.persist?.()
-      await setKV('onboarded', true)
-    }
+      setStep('pair')
+    } else await finish()
     setError('')
   }
+
+  const finish = () => { navigator.storage?.persist?.(); return setKV('onboarded', true) }
+  if (step === 'pair') return <Pair onDone={(paired) => (paired ? finish() : setStep('done'))} />
 
   return (
     <main className="screen onboard">
@@ -57,7 +58,7 @@ export function Onboarding() {
           <h1 className="h1">You're set up</h1>
           <p>You choose what to share. Notes start as Only me, and dates start as Shared.</p>
           <p>Only the person who added something can edit or delete it.</p>
-          <p className="muted">Pairing with your partner's phone comes in a later version. Until then, nothing leaves this phone.</p>
+          <p className="muted">Not paired yet, so nothing leaves this phone. You can pair later in Settings.</p>
         </>
       )}
       {error && <p role="alert" className="alert">{error}</p>}

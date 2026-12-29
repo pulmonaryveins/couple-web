@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, getKV, setKV } from './db'
-import { DEFAULT_SETTINGS, type Profile, type Pronoun, type Settings } from './types'
+import { DEFAULT_SETTINGS, type Pairing, type Profile, type Pronoun, type Settings } from './types'
 import { cap } from './lib/rules'
 
 export function useSettings(): Settings {
@@ -19,6 +19,9 @@ export async function saveProfile(patch: Partial<Profile>) {
   await setKV('profile', { ...(await getKV<Profile>('profile', { name: '' })), ...patch })
 }
 
+/** null when not paired, undefined while loading. */
+export const usePairing = () => useLiveQuery(() => getKV<Pairing | null>('pairing', null), [])
+
 const PRON: Record<Pronoun, { subj: string; obj: string; poss: string }> = {
   she: { subj: 'she', obj: 'her', poss: 'her' },
   he: { subj: 'he', obj: 'him', poss: 'his' },
@@ -34,7 +37,7 @@ export function wordsFor(s: Settings) {
 export type Words = ReturnType<typeof wordsFor>
 
 export type Route =
-  | { name: 'home' | 'notes' | 'dates' | 'ask' | 'settings' | 'brief' | 'checks' }
+  | { name: 'home' | 'notes' | 'dates' | 'ask' | 'settings' | 'brief' | 'checks' | 'pair' }
   | { name: 'add'; draft?: string; date?: string; photoIds?: string[] }
   | { name: 'note'; id: string; from: Route['name'] }
 

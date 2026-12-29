@@ -7,7 +7,7 @@ import { TOPICS, type Note } from '../types'
 import { FeelingBadge } from '../ui'
 
 export function Notes() {
-  const { w, say } = useApp()
+  const { w, go } = useApp()
   const notes = useLiveQuery(allNotes, []) ?? []
   const [mine, setMine] = useState(true)
   const [search, setSearch] = useState('')
@@ -45,7 +45,7 @@ export function Notes() {
         ) : (
           <div className="stack gap16" style={{ paddingTop: 8 }}>
             <p className="muted">Pair your phones to see what {w.name} shares with you.</p>
-            <button className="btn" onClick={() => say('Pairing comes in the next version.')}>Pair our phones</button>
+            <button className="btn" onClick={() => go({ name: 'pair' })}>Pair our phones</button>
           </div>
         )}
       </div>

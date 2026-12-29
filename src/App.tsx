@@ -14,6 +14,7 @@ import { Ask } from './screens/Ask'
 import { Settings } from './screens/Settings'
 import { Add } from './screens/Add'
 import { Note } from './screens/Note'
+import { Pair } from './screens/Pair'
 import Checks from './Checks'
 
 const TABS = [
@@ -47,6 +48,7 @@ export default function App() {
   if (onboarded === undefined) return null
   const ctx = { go: (r: Route) => setRoute(r), say, openForm: setForm, route, settings, profile, w: wordsFor(settings) }
   if (!onboarded) return <AppCtx.Provider value={ctx}><div className="app"><Onboarding /></div></AppCtx.Provider>
+  if (route.name === 'pair') return <AppCtx.Provider value={ctx}><div className="app"><Pair onDone={() => setRoute({ name: 'home' })} />{toast && <div role="status" className="toast">{toast}</div>}</div></AppCtx.Provider>
   if (route.name === 'checks') return <div className="app"><Checks onBack={() => setRoute({ name: 'settings' })} /></div>
 
   const lit = route.name === 'note' ? route.from : TAB_OF[route.name] ?? route.name

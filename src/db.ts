@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { DateLog, Entry, FollowUp, ImportantDay, Note, Photo, PlannedDate } from './types'
+import type { DateLog, Entry, FollowUp, ImportantDay, Note, Photo, PlannedDate, SharedDate, SharedDay, SharedNote } from './types'
 
 interface KV { key: string; value: unknown }
 
@@ -12,6 +12,10 @@ export const db = new Dexie('couple-notes') as Dexie & {
   follow: EntityTable<FollowUp, 'id'>
   photos: EntityTable<Photo, 'id'>
   kv: EntityTable<KV, 'key'>
+  partnerNotes: EntityTable<SharedNote, 'id'>
+  partnerPlans: EntityTable<SharedDate, 'id'>
+  partnerDays: EntityTable<SharedDay, 'id'>
+  partnerPhotos: EntityTable<Photo, 'id'>
 }
 
 // Every schema change adds a new version with a migration. Never edit a released version.
@@ -25,6 +29,16 @@ db.version(1).stores({
   photos: 'id',
   kv: 'key',
 })
+
+// v2: the partner's shared items, kept apart so incoming data can never touch your own (rule 4).
+db.version(2).stores({
+  partnerNotes: 'id',
+  partnerPlans: 'id, date',
+  partnerDays: 'id',
+  partnerPhotos: 'id',
+})
+
+export const PARTNER_TABLES = ['partnerNotes', 'partnerPlans', 'partnerDays', 'partnerPhotos'] as const
 
 export const DATA_TABLES = ['notes', 'entries', 'plans', 'days', 'logs', 'follow', 'photos'] as const
 
