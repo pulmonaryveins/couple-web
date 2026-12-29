@@ -8,6 +8,7 @@ import { Onboarding } from './screens/Onboarding'
 import { Home } from './screens/Home'
 import { Sheet } from './screens/Sheet'
 import { Notes } from './screens/Notes'
+import { Add } from './screens/Add'
 import { Note } from './screens/Note'
 import Checks from './Checks'
 
@@ -40,7 +41,7 @@ export default function App() {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   if (onboarded === undefined) return null
-  const ctx = { go: (r: Route) => { setRoute(r); setToast('') }, say, openForm: setForm, route, settings, profile, w: wordsFor(settings) }
+  const ctx = { go: (r: Route) => setRoute(r), say, openForm: setForm, route, settings, profile, w: wordsFor(settings) }
   if (!onboarded) return <AppCtx.Provider value={ctx}><div className="app"><Onboarding /></div></AppCtx.Provider>
   if (route.name === 'checks') return <div className="app"><Checks onBack={() => setRoute({ name: 'settings' })} /></div>
 
@@ -48,6 +49,7 @@ export default function App() {
   const screens: Partial<Record<Route['name'], ReactNode>> = {
     home: <Home />,
     notes: <Notes />,
+    add: route.name === 'add' && <Add key={route.draft ?? 'add'} prefill={route.draft} prefillDate={route.date} />,
     note: route.name === 'note' && <Note key={route.id} id={route.id} from={route.from} />,
   }
 
