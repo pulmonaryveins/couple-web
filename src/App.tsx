@@ -10,6 +10,7 @@ import { Sheet } from './screens/Sheet'
 import { Notes } from './screens/Notes'
 import { Dates } from './screens/Dates'
 import { Brief } from './screens/Brief'
+import { Ask } from './screens/Ask'
 import { Add } from './screens/Add'
 import { Note } from './screens/Note'
 import Checks from './Checks'
@@ -53,6 +54,7 @@ export default function App() {
     notes: <Notes />,
     dates: <Dates />,
     brief: <Brief />,
+    ask: <Ask />,
     add: route.name === 'add' && <Add key={route.draft ?? 'add'} prefill={route.draft} prefillDate={route.date} />,
     note: route.name === 'note' && <Note key={route.id} id={route.id} from={route.from} />,
   }
