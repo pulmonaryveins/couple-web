@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { getKV } from './db'
-import { AppCtx, useProfile, useSettings, wordsFor, type FormState, type Route } from './store'
+import { AppCtx, usePairing, useProfile, useSettings, wordsFor, type FormState, type Route } from './store'
+import { startSync } from './lib/sync'
 import { Icon } from './ui'
 import { Onboarding } from './screens/Onboarding'
 import { Home } from './screens/Home'
@@ -44,6 +45,12 @@ export default function App() {
     timer.current = window.setTimeout(() => setToast(''), 2600)
   }
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  const pairing = usePairing()
+  useEffect(() => {
+    if (!pairing) return
+    return startSync(pairing, () => say('You were unpaired. Your own notes are still here.'))
+  }, [pairing?.mailbox])
 
   if (onboarded === undefined) return null
   const ctx = { go: (r: Route) => setRoute(r), say, openForm: setForm, route, settings, profile, w: wordsFor(settings) }

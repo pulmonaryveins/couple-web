@@ -43,7 +43,14 @@ export const deletePhotos = (ids: string[]) => db.photos.bulkDelete(ids)
 /** Object URLs for photo ids, revoked when they change or the component goes away. */
 export function usePhotoUrls(ids: string[] | undefined) {
   const key = (ids ?? []).join(',')
-  const rows = useLiveQuery(async () => (key ? db.photos.bulkGet(key.split(',')) : []), [key])
+  // Your photos first, then the partner's (ids are random UUIDs, so they never collide).
+  const rows = useLiveQuery(async () => {
+    if (!key) return []
+    const list = key.split(',')
+    const mine = await db.photos.bulkGet(list)
+    const theirs = await db.partnerPhotos.bulkGet(list)
+    return mine.map((p, i) => p ?? theirs[i])
+  }, [key])
   const [urls, setUrls] = useState<{ id: string; url: string }[]>([])
   useEffect(() => {
     const next = (rows ?? []).flatMap((r) => (r ? [{ id: r.id, url: URL.createObjectURL(r.blob) }] : []))
