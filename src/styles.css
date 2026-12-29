@@ -1,0 +1,32 @@
+:root {
+  --bg: #F1EFF6; --ink: #1F1833; --accent: #C4205E; --link: #A8174F;
+  --muted: #5B5375; --line: #D3CDE2; --field: #8C84A3; --ok: #14788A;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--ink); background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px); }
+h1 { font-size: 26px; margin: 20px 0 4px; }
+h2 { font-size: 19px; margin: 0 0 8px; }
+p, li { line-height: 1.45; }
+.muted { color: var(--muted); font-size: 14px; }
+section { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
+button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; margin: 4px 8px 4px 0; }
+button.secondary { background: transparent; color: var(--link); border: 1px solid var(--field); }
+button:disabled { opacity: .5; }
+input, textarea { width: 100%; min-height: 44px; padding: 10px; border: 1px solid var(--field); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); margin: 4px 0; }
+textarea { min-height: 90px; }
+label { display: block; font-size: 14px; color: var(--muted); margin-top: 8px; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+.status { font-weight: 600; }
+.status.yes { color: var(--ok); }
+.status.no { color: var(--accent); }
+video { width: 100%; border-radius: 10px; background: #000; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs figure { margin: 0; width: 100px; font-size: 12px; color: var(--muted); }
+.thumbs img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; display: block; }
+pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); padding: 10px; border-radius: 8px; font-size: 13px; }
+.case { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; font-size: 14px; }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; }
