@@ -78,7 +78,7 @@ function ProfileTab() {
       </section>
       <section className="card">
         <BuddyField who="me" />
-        <p className="small muted">Lives on your Home screen and keeps you company while things load.</p>
+        <p className="small muted">{pairing ? `${w.Name} sees this buddy too, with everything it wears.` : 'Your partner sees this buddy too after you pair.'}</p>
       </section>
     </>
   )
@@ -163,8 +163,8 @@ function PartnerTab() {
         )}
         <label className="lbl">{pairing ? 'Nickname' : 'What you call them'}<input className="field" value={settings.partnerName} placeholder={theirName} onChange={(e) => saveSettings({ partnerName: e.target.value })} /></label>
         <Choice label="Words to use for them" value={settings.pronoun} options={PRONOUNS} onPick={(pronoun) => saveSettings({ pronoun })} />
-        <BuddyField who="them" />
         <p className="small muted">Only you see these choices.</p>
+        <BuddyField who="them" />
       </section>
       <section className="card">
         <h2 className="h2"><Icon name="mail" />Pairing</h2>

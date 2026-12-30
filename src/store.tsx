@@ -45,7 +45,7 @@ export type SettingsTab = 'profile' | 'prefs' | 'partner' | 'data'
 export type Route =
   | { name: 'home' | 'notes' | 'dates' | 'ask' | 'brief' | 'checks' | 'pair' }
   | { name: 'settings'; tab?: SettingsTab }
-  | { name: 'add'; draft?: string; date?: string; photoIds?: string[] }
+  | { name: 'add'; draft?: string; photoIds?: string[] }
   | { name: 'note'; id: string; from: Route['name']; theirs?: boolean }
 
 export type FormKind = 'follow' | 'plan' | 'day' | 'log'

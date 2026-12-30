@@ -113,3 +113,18 @@ test('overlong text is shortened instead of the partner dropping the whole snaps
   await soon(async () => expect((await b.db.partnerNotes.get('n1'))?.text).toHaveLength(2000))
   expect((await b.getKV<{ name: string }>('partnerProfile', { name: '' })).name).toHaveLength(80)
 }, 25_000)
+
+test("each phone gets the other's buddy, and later outfit changes", async () => {
+  const { a, b, as } = await pairOfPhones()
+  const buddyOn = async (p: typeof a) => (await p.getKV<{ buddy?: object }>('partnerProfile', {})).buddy
+  await a.setKV('settings', { critter: 'biscuit', critterStyle: { hat: 'cap', face: 'glasses' }, partnerCritter: 'mochi' })
+  await b.setKV('settings', { critter: 'clover', critterStyle: { color: 'mint' } })
+  await a.start(as('A'))
+  await b.start(as('B'))
+  await soon(async () => { reconnect(); expect(await buddyOn(b)).toEqual({ kind: 'biscuit', hat: 'cap', face: 'glasses' }) })
+  await soon(async () => { reconnect(); expect(await buddyOn(a)).toEqual({ kind: 'clover', color: 'mint' }) })
+
+  await a.setKV('settings', { critter: 'pip', critterStyle: { neck: 'bell' } })
+  await soon(async () => { reconnect(); expect(await buddyOn(b)).toEqual({ kind: 'pip', neck: 'bell' }) })
+  expect(await b.getKV('settings', {})).toEqual({ critter: 'clover', critterStyle: { color: 'mint' } })   // own settings untouched
+}, 25_000)

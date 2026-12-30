@@ -2,23 +2,19 @@ import { useState, type ButtonHTMLAttributes, type CSSProperties, type MouseEven
 import { FEEL } from './lib/rules'
 import { savePhotos, usePhotoUrls } from './lib/photos'
 import { Buddy, Icon, type IconName } from './art'
-import { TossScene, WriteScene } from './scenes'
+import { HEART } from './wear'
 import { useApp } from './store'
 import type { Breakdown, Feeling, Pal } from './types'
 
 /* ---- Waiting ---- */
 
-/** The buddies at play. Used for every wait; it only appears if the wait is long enough to notice. */
-export function Loading({ label, now, scene = 'toss' }: { label: string; now?: boolean; scene?: 'toss' | 'write' }) {
-  const app = useApp()
-  const me = app?.me ?? { kind: 'mochi' }
-  return (
-    <div role="status" className={`loading${now ? ' now' : ''}`}>
-      {scene === 'write' ? <WriteScene me={me} /> : <TossScene me={me} them={app?.them ?? { kind: 'pip' }} />}
-      <p>{label}<Dots /></p>
-    </div>
-  )
-}
+/** Every wait: one heart, beating softly. It only appears if the wait is long enough to notice. */
+export const Loading = ({ label, now }: { label: string; now?: boolean }) => (
+  <div role="status" className={`loading${now ? ' now' : ''}`}>
+    <svg viewBox="0 0 100 92" width="44" aria-hidden="true"><path d={HEART} fill="currentColor" /></svg>
+    <p>{label}</p>
+  </div>
+)
 
 export const Dots = () => <span className="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
 
@@ -131,13 +127,13 @@ export const ShareChoice = ({ label, shared, onChange }: { label: string; shared
 )
 
 /** Only me / Shared. Before pairing, the help text says when it takes effect. */
-export function ShareToggle({ shared, onChange, kind }: { shared: boolean; onChange: (v: boolean) => void; kind: 'note' | 'date' }) {
+export function ShareToggle({ shared, onChange, kind, many }: { shared: boolean; onChange: (v: boolean) => void; kind: 'note' | 'date'; many?: boolean }) {
   const { w, paired } = useApp()
-  const sees = kind === 'note' ? 'this note, its date and photos. Your story and first draft stay on your phone.' : 'this and its photos on the calendar.'
+  const sees = kind === 'note' ? `${many ? 'these notes, their' : 'this note, its'} date and photos. Your story and first draft stay on your phone.` : 'this and its photos on the calendar.'
   return (
     <section className="stack gap8">
-      <ShareChoice label="Who can see this?" shared={shared} onChange={onChange} />
-      <p className="small muted">{!shared ? 'Stays on this phone.' : paired ? `${w.Name} sees ${sees}` : `After you pair, ${w.name} sees ${sees}`}</p>
+      <ShareChoice label={many ? 'Who can see these?' : 'Who can see this?'} shared={shared} onChange={onChange} />
+      <p className="small muted">{!shared ? (many ? 'They stay on this phone. You can share one later from Notes.' : 'Stays on this phone.') : paired ? `${w.Name} sees ${sees}` : `After you pair, ${w.name} sees ${sees}`}</p>
     </section>
   )
 }

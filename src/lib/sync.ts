@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie'
 import { z } from 'zod'
 import { db, getKV, setKV } from '../db'
-import { TOPICS, type ImportantDay, type Note, type Pairing, type PlannedDate, type Profile, type SharedDate, type SharedDay, type SharedNote, type SharedProfile } from '../types'
+import { CRITTERS, DEFAULT_SETTINGS, TOPICS, bannerPhoto, type ImportantDay, type Note, type Pairing, type Pal, type PlannedDate, type Profile, type Settings, type SharedDate, type SharedDay, type SharedNote, type SharedProfile } from '../types'
 import { b64u, sha256, unb64u } from './pairCrypto'
 import { channel, getPairing, receive, removeMailbox, send, type Channel } from './pairing'
 
@@ -15,29 +15,35 @@ export interface Snapshot { type: 'snap'; seq: number; profile: SharedProfile; n
 const MAX = { name: 80, status: 80, text: 2000, title: 200, photos: 20 }
 const MAX_PHOTO_BYTES = 800_000
 
+/** Your buddy as the other phone gets it: each field named, nothing else from settings. */
+export const sharedBuddy = ({ kind, color, eyes, hat, face, neck }: Pal): Pal => ({ kind, color, eyes, hat, face, neck })
+
 /** The only place shared data is built. Every field is named on purpose (rule 2): no story, source, entry, logs or follow-ups. */
-export function toSnapshot(notes: Note[], plans: PlannedDate[], days: ImportantDay[], profile: Profile): Omit<Snapshot, 'type' | 'seq'> {
+export function toSnapshot(notes: Note[], plans: PlannedDate[], days: ImportantDay[], profile: Profile, buddy?: Pal): Omit<Snapshot, 'type' | 'seq'> {
   return {
-    profile: { name: profile.name.slice(0, MAX.name), status: profile.status?.slice(0, MAX.status) || undefined, photoId: profile.photoId },
-    notes: notes.filter((n) => n.shared).map((n) => ({ id: n.id, rev: n.rev, text: n.text.slice(0, MAX.text), feeling: n.feeling, topic: n.topic, happenedOn: n.happenedOn, happenedAt: n.happenedAt, photoIds: n.photoIds.slice(0, MAX.photos), updatedAt: n.updatedAt })),
+    profile: { name: profile.name.slice(0, MAX.name), status: profile.status?.slice(0, MAX.status) || undefined, photoId: profile.photoId, buddy: buddy && sharedBuddy(buddy) },
+    notes: notes.filter((n) => n.shared).map((n) => ({ id: n.id, rev: n.rev, text: n.text.slice(0, MAX.text), feeling: n.feeling, topic: n.topic, photoIds: n.photoIds.slice(0, MAX.photos), banner: n.banner, updatedAt: n.updatedAt })),
     plans: plans.filter((p) => p.shared).map((p) => ({ id: p.id, rev: p.rev, title: p.title.slice(0, MAX.title), date: p.date, time: p.time, photoIds: p.photoIds.slice(0, MAX.photos), updatedAt: p.updatedAt })),
     days: days.filter((d) => d.shared).map((d) => ({ id: d.id, rev: d.rev, title: d.title.slice(0, MAX.title), month: d.month, day: d.day, photoIds: d.photoIds.slice(0, MAX.photos), updatedAt: d.updatedAt })),
   }
 }
 
 export const photoIdsOf = (s: Omit<Snapshot, 'type' | 'seq'>) =>
-  [...new Set([s.profile.photoId, ...s.notes.flatMap((n) => n.photoIds), ...s.plans.flatMap((p) => p.photoIds), ...s.days.flatMap((d) => d.photoIds)].filter((x): x is string => !!x))]
+  [...new Set([s.profile.photoId, ...s.notes.flatMap((n) => [...n.photoIds, bannerPhoto(n)]), ...s.plans.flatMap((p) => p.photoIds), ...s.days.flatMap((d) => d.photoIds)].filter((x): x is string => !!x))]
 
 // Data is checked field by field in both directions; anything extra is refused.
 const str = (max: number) => z.string().max(max)
 const opt = (max: number) => str(max).optional()
 const ids = z.array(str(64)).max(MAX.photos)
 const base = { id: str(64), rev: z.number().int(), updatedAt: str(40), photoIds: ids }
+const BuddyShape = z.object({ kind: z.enum(CRITTERS), color: opt(20), eyes: opt(20), hat: opt(20), face: opt(20), neck: opt(20) }).strict()
+/** The buddy in a pairing hello, or undefined when it is missing or malformed. */
+export const readBuddy = (x: unknown): Pal | undefined => BuddyShape.safeParse(x).data
 const Snap = z.object({
   type: z.literal('snap'),
   seq: z.number(),
-  profile: z.object({ name: str(MAX.name), status: opt(MAX.status), photoId: opt(64) }).strict(),
-  notes: z.array(z.object({ ...base, text: str(MAX.text), feeling: z.enum(['love', 'like', 'dislike', 'no']), topic: z.enum(TOPICS), happenedOn: opt(10), happenedAt: opt(5) }).strict()).max(5000),
+  profile: z.object({ name: str(MAX.name), status: opt(MAX.status), photoId: opt(64), buddy: BuddyShape.optional() }).strict(),
+  notes: z.array(z.object({ ...base, text: str(MAX.text), feeling: z.enum(['love', 'like', 'dislike', 'no']), topic: z.enum(TOPICS), happenedOn: opt(10), happenedAt: opt(5), banner: opt(80) }).strict()).max(5000),
   plans: z.array(z.object({ ...base, title: str(MAX.title), date: str(10), time: opt(5) }).strict()).max(5000),
   days: z.array(z.object({ ...base, title: str(MAX.title), month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31) }).strict()).max(1000),
 }).strict()
@@ -163,7 +169,10 @@ export function startSync(p: Pairing, onUnpaired: () => void) {
     queue(async (c) => { if (unsent) await push(c, unsent) })
   }
   let debounce: number | undefined
-  const sub = liveQuery(async () => toSnapshot(await db.notes.toArray(), await db.plans.toArray(), await db.days.toArray(), await getKV<Profile>('profile', { name: '' })))
+  const sub = liveQuery(async () => {
+    const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
+    return toSnapshot(await db.notes.toArray(), await db.plans.toArray(), await db.days.toArray(), await getKV<Profile>('profile', { name: '' }), { ...s.critterStyle, kind: s.critter })
+  })
     .subscribe((snap) => { clearTimeout(debounce); debounce = window.setTimeout(() => queue((c) => push(c, snap)), 1500) })
 
   const onVis = () => pull()

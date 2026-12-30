@@ -8,7 +8,6 @@ export const shift = (n: number, from = new Date()) => { const d = noon(from); d
 export const daysTo = (d: Date, from = new Date()) => Math.round((noon(d).getTime() - noon(from).getTime()) / DAY)
 export const away = (n: number) => (n < 0 ? 'already passed' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`)
 export const longDate = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-export const shortDate = (iso: string) => fromIso(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 export const nowTime = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 export const clock = (t?: string) => {
   if (!t) return ''

@@ -21,7 +21,7 @@ const any = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
 
 /** Shows a buddy and opens the sheet to change it. */
 export function BuddyField({ who }: { who: 'me' | 'them' }) {
-  const { me, them, w } = useApp()
+  const { me, them, w, partner } = useApp()
   const [open, setOpen] = useState(false)
   const pal = who === 'me' ? me : them
   const label = who === 'me' ? 'Your buddy' : `${w.Name}'s buddy`
@@ -30,7 +30,9 @@ export function BuddyField({ who }: { who: 'me' | 'them' }) {
       <span className="stage small"><Buddy {...pal} size={84} /></span>
       <div className="stack gap8" style={{ flex: 1 }}>
         <span className="label">{label}</span>
-        <button type="button" className="btn plain" onClick={() => setOpen(true)}><Icon name="sparkle" />Dress up</button>
+        {who === 'them' && partner?.buddy
+          ? <span className="small muted">{w.Name} dresses this one up. Changes show here on their own.</span>
+          : <button type="button" className="btn plain" onClick={() => setOpen(true)}><Icon name="sparkle" />Dress up</button>}
       </div>
       {open && <Wardrobe who={who} title={label} start={pal} onClose={() => setOpen(false)} />}
     </div>

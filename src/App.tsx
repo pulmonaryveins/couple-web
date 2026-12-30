@@ -6,7 +6,7 @@ import { AppCtx, usePairing, usePartnerProfile, useProfile, useSettings, wordsFo
 import type { Pal } from './types'
 import { startSync } from './lib/sync'
 import { blip } from './look'
-import { Buddy, Icon, PairScene } from './art'
+import { Buddy, Icon } from './art'
 import { Btn, Loading } from './ui'
 import { Saved, type SavedKind } from './scenes'
 import { Onboarding } from './screens/Onboarding'
@@ -33,6 +33,8 @@ const TABS = [
 // Which tab is lit for screens that aren't tabs.
 const TAB_OF: Partial<Record<Route['name'], Route['name']>> = { settings: 'home', brief: 'dates' }
 
+const BRAND = <><div className="brand"><img className="logo" src="/logo.svg" alt="" /><span className="h1 big">Softspot</span></div><span className="load-bar" role="progressbar" aria-label="Loading"><i /></span></>
+
 export default function App() {
   const onboarded = useLiveQuery(() => getKV('onboarded', false), [])
   const settings = useSettings()
@@ -42,7 +44,7 @@ export default function App() {
   const [toast, setToast] = useState<{ text: string; mood: Mood; id: number; kind: SavedKind } | null>(null)
   const [job, setJob] = useState('')
   const [opening, setOpening] = useState(true)   // the short hello when the app is opened; tap to skip
-  useEffect(() => { if (onboarded === undefined) return; const t = setTimeout(() => setOpening(false), 1500); return () => clearTimeout(t) }, [onboarded === undefined])
+  useEffect(() => { if (onboarded === undefined) return; const t = setTimeout(() => setOpening(false), 1300); return () => clearTimeout(t) }, [onboarded === undefined])
   const timer = useRef<number>(undefined)
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
@@ -65,7 +67,9 @@ export default function App() {
     return startSync(pairing, () => say('You were unpaired. Your own notes are still here.'))
   }, [pairing?.mailbox])
 
-  const me: Pal = { ...settings.critterStyle, kind: settings.critter }, them: Pal = { ...settings.partnerCritterStyle, kind: settings.partnerCritter }
+  const me: Pal = { ...settings.critterStyle, kind: settings.critter }
+  // Paired: the buddy they made. Until it arrives, the one you picked for them.
+  const them: Pal = (pairing && partner?.buddy) || { ...settings.partnerCritterStyle, kind: settings.partnerCritter }
   const ctx: Ctx = { me, them, go: (r: Route) => setRoute(r), say, work, openForm: setForm, route, settings, profile, w: wordsFor(settings, partner?.name), paired: !!pairing, partner: pairing ? partner : null }
   const overlays = (
     <>
@@ -76,7 +80,7 @@ export default function App() {
       {job && <div className="scrim centre"><div className="card"><Loading label={job} now /></div></div>}
     </>
   )
-  if (onboarded === undefined) return <AppCtx.Provider value={ctx}><div className="app"><main className="screen onboard" style={{ justifyContent: 'center', alignItems: 'center' }}><img className="logo" src="/logo.svg" alt="Softspot" /><Loading label="Waking up" /></main></div></AppCtx.Provider>
+  if (onboarded === undefined) return <AppCtx.Provider value={ctx}><div className="app"><main className="opening">{BRAND}</main></div></AppCtx.Provider>
   if (!onboarded) return <AppCtx.Provider value={ctx}><div className="app"><Onboarding />{overlays}</div></AppCtx.Provider>
   if (route.name === 'pair') return <AppCtx.Provider value={ctx}><div className="app"><Pair onDone={() => setRoute({ name: 'home' })} />{overlays}</div></AppCtx.Provider>
   if (route.name === 'checks') return <div className="app"><Checks onBack={() => setRoute({ name: 'settings', tab: 'data' })} /></div>
@@ -89,7 +93,7 @@ export default function App() {
     brief: <Brief />,
     ask: <Ask />,
     settings: route.name === 'settings' && <Settings tab={route.tab} />,
-    add: route.name === 'add' && <Add key={route.draft ?? 'add'} prefill={route.draft} prefillDate={route.date} />,
+    add: route.name === 'add' && <Add key={route.draft ?? 'add'} prefill={route.draft} />,
     note: route.name === 'note' && (route.theirs ? <TheirNote key={route.id} id={route.id} from={route.from} /> : <Note key={route.id} id={route.id} from={route.from} />),
   }
 
@@ -106,10 +110,7 @@ export default function App() {
           <div role="status" className="toast"><Icon name="mail" size={32} /><span>New version ready</span><Btn working="Updating" onClick={() => updateServiceWorker(true)}>Reload</Btn></div>
         )}
         {opening && (
-          <div className="opening" aria-hidden="true" onClick={() => setOpening(false)}>
-            <PairScene me={me} them={them} mood="happy" />
-            <div className="brand"><img className="logo" src="/logo.svg" alt="" /><span className="h1 big">Softspot</span></div>
-          </div>
+          <div className="opening leaving" aria-hidden="true" onClick={() => setOpening(false)}>{BRAND}</div>
         )}
         {form && <Sheet form={form} onClose={() => setForm(null)} />}
         {overlays}

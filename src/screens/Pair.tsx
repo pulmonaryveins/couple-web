@@ -3,6 +3,9 @@ import { QRCodeSVG } from 'qrcode.react'
 import { QrScanner } from '../QrScanner'
 import { inviteToQr, newInvite, qrToInvite } from '../lib/pairCrypto'
 import { channel, createMailbox, joinMailbox, newDeviceId, receive, removeMailbox, savePairing, send, type Channel, type Hello } from '../lib/pairing'
+import { setKV } from '../db'
+import { readBuddy, sharedBuddy } from '../lib/sync'
+import type { SharedProfile } from '../types'
 import { saveSettings, useApp } from '../store'
 import { Icon, PairScene, type Mood } from '../art'
 import { BackButton, Btn, Burst, Dots, Loading } from '../ui'
@@ -29,12 +32,14 @@ export function Pair({ onDone, top }: { onDone: (paired: boolean) => void; top?:
 
   const finish = async (h: Hello, role: 'A' | 'B') => {
     const { c, secret } = ch.current!
+    // Before the pairing, so their first sync can only replace this with something newer.
+    await setKV('partnerProfile', { name: h.name, buddy: h.buddy } satisfies SharedProfile)
     await savePairing({ mailbox: c.mailbox, secret, role, deviceId: deviceId.current, partnerDeviceId: h.deviceId, partnerName: h.name, pairedAt: new Date().toISOString() })
     if (!settings.partnerName.trim()) await saveSettings({ partnerName: h.name })
     setHello(h)
     to('done')
   }
-  const myHello = (): Hello => ({ type: 'hello', name: profile.name.trim(), deviceId: deviceId.current })
+  const myHello = (): Hello => ({ type: 'hello', name: profile.name.trim(), deviceId: deviceId.current, buddy: sharedBuddy(me) })
 
   // Poll the relay while waiting for the other phone. 409 means B hasn't joined yet.
   const poll = (role: 'A' | 'B', onHello: (h: Hello) => void) => {
@@ -42,7 +47,7 @@ export function Pair({ onDone, top }: { onDone: (paired: boolean) => void; top?:
     const tick = async () => {
       if (stop) return
       try {
-        await receive<Hello>(ch.current!.c, (m) => { if (m?.type === 'hello' && typeof m.name === 'string') { stop = true; onHello(m) } })
+        await receive<Hello>(ch.current!.c, (m) => { if (m?.type === 'hello' && typeof m.name === 'string') { stop = true; onHello({ ...m, buddy: readBuddy(m.buddy) }) } })
       } catch (e) {
         const status = (e as { status?: number }).status
         if (status === 404) { stop = true; setError(role === 'B' ? 'Pairing was cancelled on the other phone.' : 'This code stopped working. Show a new one.') }
@@ -109,7 +114,7 @@ export function Pair({ onDone, top }: { onDone: (paired: boolean) => void; top?:
   }
 
   const err = error && <p role="alert" className="alert">{error}</p>
-  const scene = (mood?: Mood) => <PairScene me={me} them={them} mood={mood} />
+  const scene = (mood?: Mood) => <PairScene me={me} them={hello?.buddy ?? them} mood={mood} />
 
   if (step === 'show') return (
     <main className="screen onboard">

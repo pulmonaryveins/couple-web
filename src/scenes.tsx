@@ -8,29 +8,6 @@ import { HEART, INK } from './wear'
 
 const Cloud = () => <g className="cloud"><ellipse cx="110" cy="138" rx="104" ry="15" /><ellipse cx="60" cy="129" rx="36" ry="14" /><ellipse cx="160" cy="130" rx="40" ry="14" /></g>
 
-/** Waiting: the two buddies toss a heart back and forth. */
-export const TossScene = ({ me, them }: { me: Pal; them: Pal }) => (
-  <svg className="scene" viewBox="0 0 220 152" aria-hidden="true">
-    <Cloud />
-    <g className="catch"><Buddy {...me} size={82} x={10} y={52} /></g>
-    <g className="catch other"><Buddy {...them} size={82} x={128} y={52} /></g>
-    <g className="toss-x"><g className="toss-y"><g transform="translate(97 40) scale(.26)"><path className="toss-spin" d={HEART} fill="#F0427C" stroke="#fff" strokeWidth="9" paintOrder="stroke" /></g></g></g>
-  </svg>
-)
-
-/** Working on a note: a buddy reads while the lines are written out and tidied. */
-export const WriteScene = ({ me }: { me: Pal }) => (
-  <svg className="scene" viewBox="0 0 220 152" aria-hidden="true">
-    <Cloud />
-    <g className="catch"><Buddy {...me} size={92} x={8} y={42} /></g>
-    <g transform="rotate(5 152 78)">
-      <rect x="108" y="24" width="88" height="106" rx="12" fill="#fff" stroke="#F3C3D6" strokeWidth="2" />
-      <g fill="none" stroke="#F0427C" strokeWidth="6" strokeLinecap="round"><path className="ink" pathLength="1" d="M124 48h56" /><path className="ink two" pathLength="1" d="M124 68h42" /><path className="ink three" pathLength="1" d="M124 88h52" /><path className="ink four" pathLength="1" d="M124 108h26" /></g>
-      <g className="pencil"><path d="M150 108l5-15 28-28 10 10-28 28z" fill="#FFC93C" /><path d="M150 108l5-15 10 10z" fill="#FFE9C9" /><path d="M150 108l2-6 4 4z" fill={INK} /><path d="M178 70l5-5 10 10-5 5z" fill="#FF86AE" /></g>
-    </g>
-  </svg>
-)
-
 export type SavedKind = 'note' | 'date' | 'look' | 'done'
 
 const Tick = ({ x, y }: { x: number; y: number }) => <g transform={`translate(${x} ${y})`}><g className="tick"><circle r="17" fill="#1F8A5B" stroke="#fff" strokeWidth="4" /><path d="M-7 0l5 5.500L7.500-5.500" fill="none" stroke="#fff" strokeWidth="4.500" strokeLinecap="round" strokeLinejoin="round" /></g></g>

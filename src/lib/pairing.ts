@@ -1,5 +1,5 @@
 import { getKV, setKV } from '../db'
-import type { Pairing } from '../types'
+import type { Pairing, Pal } from '../types'
 import { b64u, deriveKeys, open, seal, sha256, type Envelope, type Keys } from './pairCrypto'
 
 // Talks to api/relay.ts. Every body the relay holds is sealed with the pairing key first.
@@ -20,8 +20,8 @@ export const getPairing = () => getKV<Pairing | null>('pairing', null)
 export const savePairing = (p: Pairing | null) => setKV('pairing', p)
 export const newDeviceId = () => b64u(crypto.getRandomValues(new Uint8Array(12)))
 
-/** The hello each phone sends during pairing: just the name its owner chose. */
-export interface Hello { type: 'hello'; name: string; deviceId: string }
+/** The hello each phone sends during pairing: the name and buddy its owner chose. */
+export interface Hello { type: 'hello'; name: string; deviceId: string; buddy?: Pal }
 
 export interface Channel { mailbox: string; me: 'A' | 'B'; keys: Keys }
 

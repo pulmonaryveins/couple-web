@@ -112,18 +112,19 @@ These are requirements. Each one needs an automated test.
 - Source: "They said it" or "My guess".
 
 ### Add
-- Free writing, plus when it happened (starts at now) and photos.
+- Free writing, plus photos. No date or time: those were removed as clutter.
 - **Improve my note** gives a cleaned-up version and a breakdown:
   - What happened
   - How they reacted (says so if it wasn't mentioned)
   - What it tells you
   - Next time
 - Without AI (off, offline or over the limit), the rule-based clean-up gives the same shape.
-- One entry can become several notes. Each has its own feeling, topic, source, sharing choice and photos.
+- One entry can become several notes. They show as a short list; tap one to change its text, feeling, topic or source. One sharing choice covers them all, and each can be changed later on its own page.
 - Nothing is saved until the user checks it. They can always keep their own words.
 
 ### Note page
-- Full story, breakdown, original wording, photos, and date and time.
+- Each note is a painted card with its words in white, here and in the list: 24 ready-made scenes (three per topic, picked automatically), one made from a color and a drawing, a photo, or a plain card. Drawn in `src/banners.tsx`. Shared with the note.
+- Full story, breakdown, original wording and photos.
 - Change feeling, source and sharing. Edit or delete.
 - The partner's notes show only the shared fields, with no edit controls.
 
@@ -204,6 +205,7 @@ interface Note extends Owned {
   happenedAt?: string;     // HH:MM, local time
   entryId?: string;        // never shared
   photoIds: string[];      // chosen for this note
+  banner?: string;         // a key from src/banners.tsx
 }
 
 // One piece of writing. Can produce several notes. Never shared.
@@ -270,11 +272,11 @@ interface Pairing {
 // The only shapes that sync is allowed to send. Build them by naming each field.
 interface SharedNote {
   id: string; rev: number; text: string; feeling: Feeling; topic: Topic;
-  happenedOn?: string; happenedAt?: string; photoIds: string[]; updatedAt: string;
+  happenedOn?: string; happenedAt?: string; photoIds: string[]; banner?: string; updatedAt: string;
 }
 interface SharedDate { id: string; rev: number; title: string; date: string; time?: string; photoIds: string[]; updatedAt: string; }
 interface SharedDay  { id: string; rev: number; title: string; month: number; day: number; photoIds: string[]; updatedAt: string; }
-interface SharedProfile { name: string; photoId?: string; status?: string; allowSharedInAi: boolean; rev: number; }
+interface SharedProfile { name: string; photoId?: string; status?: string; buddy?: Buddy; allowSharedInAi: boolean; rev: number; }
 ```
 
 **Tables.** Keep the partner's items in separate tables: `partnerNotes`, `partnerDates`, `partnerDays`, `partnerPhotos`, `partnerProfile`. Also keep `partnerRemoved` (id, kind, rev), so an old `upsert` that arrives late can't bring back an item that was removed.
@@ -389,10 +391,10 @@ interface SharedProfile { name: string; photoId?: string; status?: string; allow
 **Look:** soft gradients, white rounded cards, glossy pill buttons and squishy characters. This replaces the prototype's look. Colors live as variables at the top of `src/styles.css`.
 
 - **Themes:** Blush (default), Lavender, Peach and Night, picked in Settings > Preferences with text size, animations and sounds. These stay on the phone and are never synced.
-- **Buddies:** Mochi, Pip, Biscuit and Clover, drawn in `src/art.tsx` with four moods: calm, happy, sad and sleepy. They appear on Home, in every loader, in messages and in empty lists.
+- **Buddies:** Mochi, Pip, Biscuit and Clover, drawn in `src/art.tsx` with four moods: calm, happy, sad and sleepy. They appear on Home, in messages and in empty lists.
 - **Home heart:** fills with each thing they love and is full at 12. Both buddies cuddle it; tap it to add one.
 - **Logo:** `public/logo.svg`. Run `npm run icons` after changing it.
-- **Dress up:** each buddy has a color, eyes, hat, face and neck item, drawn in `src/wear.tsx` and picked in `src/wardrobe.tsx`. Saved on this phone only, and included in backups. Don't rename the item keys.
+- **Dress up:** each buddy has a color, eyes, hat, face and neck item, drawn in `src/wear.tsx` and picked in `src/wardrobe.tsx`. Your own buddy is sent when you pair and again whenever you change it, and your partner's phone shows it. The one you pick for them is only a stand-in until theirs arrives. Included in backups. Don't rename the item keys.
 - **Motion:** every wait and save is animated. All of it stops when Animations is off or the phone's Reduce Motion is on. The scenes live in `src/scenes.tsx`: the buddies toss a heart while waiting, a note tucks into a heart when saved, and a date is stamped on a calendar.
 - **Fonts:** Fredoka for headings and buttons, Figtree for text. Bundle them with the app so it works offline.
 - **Screen size:** design for 390 x 844.
@@ -416,7 +418,7 @@ interface SharedProfile { name: string; photoId?: string; status?: string; allow
 ### 1. One phone, no AI
 - [ ] Project setup, tests, design tokens and navigation.
 - [ ] Local database with the data model above, including the schema version.
-- [ ] Notes: add, edit, delete, search, filter, photos, date and time.
+- [ ] Notes: add, edit, delete, search, filter, photos.
 - [ ] Rule-based clean-up and breakdown.
 - [ ] Home, follow-ups and questions.
 - [ ] Settings, password-protected backup, restore and erase.

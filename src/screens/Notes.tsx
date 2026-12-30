@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { shortDate } from '../lib/dates'
+import { SceneCard } from '../banners'
 import { usePhotoUrls } from '../lib/photos'
 import { db } from '../db'
 import { allNotes, useApp } from '../store'
@@ -43,12 +43,11 @@ export function Notes() {
             <button className="btn" onClick={() => go({ name: 'pair' })}>Pair our phones</button>
           </div>
         ) : !shown ? <Loading label="Fetching notes" /> : (
-          <div key={String(mine)} className="card pop" style={{ paddingBlock: 8 }}>
-            {shown.length
-              ? <div className="stack divided">{shown.map((n) => <NoteRow key={n.id} n={n} theirs={!mine} />)}</div>
-              : <Empty>
+          shown.length ? <div key={String(mine)} className="stack gap18 pop">{shown.map((n) => <NoteCard key={n.id} n={n} theirs={!mine} />)}</div>
+          : <div key={String(mine)} className="card pop" style={{ paddingBlock: 8 }}>
+              <Empty>
                   {all!.length ? 'No notes match. Try another word or topic.' : mine ? `Nothing noted here yet. Next time you see ${w.obj}, ask, then add it.` : `${w.Name} hasn't shared any notes yet.`}
-                </Empty>}
+                </Empty>
           </div>
         )}
         {!mine && paired && <button className="link" style={{ marginTop: 12 }} onClick={() => go({ name: 'settings', tab: 'partner' })}>Manage pairing</button>}
@@ -57,18 +56,20 @@ export function Notes() {
   )
 }
 
-function NoteRow({ n, theirs }: { n: Note | SharedNote; theirs?: boolean }) {
+function NoteCard({ n, theirs }: { n: Note | SharedNote; theirs?: boolean }) {
   const { go, route, w } = useApp()
   const [thumb] = usePhotoUrls(n.photoIds.slice(0, 1))
-  const meta = [n.topic, n.happenedOn && shortDate(n.happenedOn), theirs ? `from ${w.name}` : 'shared' in n && n.shared ? 'shared' : 'only me'].filter(Boolean).join(', ')
+  const meta = [n.topic, theirs ? `from ${w.name}` : 'shared' in n && n.shared ? 'shared' : 'only me'].filter(Boolean).join(', ')
   return (
-    <button className="list-row" onClick={() => go({ name: 'note', id: n.id, from: route.name, theirs })}>
-      <span className="stack" style={{ gap: 2 }}>
-        <span style={{ fontWeight: 600 }}>{n.text}</span>
-        <span className="small muted">{meta}</span>
+    <SceneCard n={n} onClick={() => go({ name: 'note', id: n.id, from: route.name, theirs })}>
+      <span className="scene-text">
+        <span className="scene-title">{n.text}</span>
+        <span className="small">{meta}</span>
       </span>
-      {thumb && <img src={thumb.url} alt="" className="thumb mini" style={{ flexShrink: 0 }} />}
-      <FeelingBadge feeling={n.feeling} />
-    </button>
+      <span className="scene-end">
+        {thumb && <img src={thumb.url} alt="" className="thumb mini" />}
+        <FeelingBadge feeling={n.feeling} />
+      </span>
+    </SceneCard>
   )
 }

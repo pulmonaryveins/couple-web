@@ -64,7 +64,7 @@ export function Sheet({ form, onClose }: { form: FormState; onClose: () => void 
       if (v('b')) {
         await close(true)
         say('Date saved. Now check what you learned.', 'ok')
-        return go({ name: 'add', draft: `We went to ${v('a')}. ${w.Subj} enjoyed ${v('b')}.`, date: v('date') })
+        return go({ name: 'add', draft: `We went to ${v('a')}. ${w.Subj} enjoyed ${v('b')}.` })
       }
       say('Date saved', 'ok', 'date')
     }

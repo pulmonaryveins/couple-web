@@ -17,11 +17,25 @@ const days: ImportantDay[] = [{ id: 'y1', ...own, shared: true, title: 'Birthday
 test('only shared items go, with only the named fields (rules 1 and 2)', () => {
   const s = toSnapshot(notes, plans, days, { name: 'Mia', status: 'Free tonight', photoId: 'me' })
   const text = JSON.stringify(s)
-  for (const secret of ['Secret gift idea', 'Surprise trip', 'p2', 'p3', 'guess', 'e1', 'source', 'entryId', 'createdAt', 'shared']) expect(text).not.toContain(secret)
-  expect(s.notes).toEqual([{ id: 'n1', rev: 2, text: 'Loves ramen', feeling: 'love', topic: 'Food', happenedOn: '2026-12-20', happenedAt: undefined, photoIds: ['p1'], updatedAt: t }])
+  for (const secret of ['Secret gift idea', 'Surprise trip', 'p2', 'p3', 'guess', 'e1', 'source', 'entryId', 'happenedOn', 'createdAt', 'shared']) expect(text).not.toContain(secret)
+  expect(s.notes).toEqual([{ id: 'n1', rev: 2, text: 'Loves ramen', feeling: 'love', topic: 'Food', photoIds: ['p1'], updatedAt: t }])
   expect(s.plans.map((p) => p.id)).toEqual(['d1'])
   expect(s.days.map((d) => d.id)).toEqual(['y1'])
   expect(photoIdsOf(s).sort()).toEqual(['me', 'p1'])
+})
+
+test('a banner photo is sent with its note, and only when the note is shared', () => {
+  const s = toSnapshot([{ ...notes[0], banner: 'photo:b1' }, { ...notes[1], banner: 'photo:b2' }], [], [], { name: 'Mia' })
+  expect(photoIdsOf(s).sort()).toEqual(['b1', 'p1'])
+  expect(parseIncoming({ type: 'snap', seq: 1, ...JSON.parse(JSON.stringify(s)) })).toBeTruthy()
+})
+
+test('your buddy goes along, but nothing else from settings', () => {
+  const buddy = { kind: 'pip', hat: 'cap', aiAccessCode: 'secret' } as const
+  const s = JSON.parse(JSON.stringify(toSnapshot([], [], [], { name: 'Mia' }, buddy)))
+  expect(s.profile.buddy).toEqual({ kind: 'pip', hat: 'cap' })
+  expect(parseIncoming({ type: 'snap', seq: 1, ...s })).toBeTruthy()
+  expect(() => parseIncoming({ type: 'snap', seq: 1, ...s, profile: { name: 'Mia', buddy: { kind: 'dragon' } } })).toThrow()
 })
 
 test('incoming snapshot with any extra field is refused', () => {

@@ -1,20 +1,23 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { bump, db, newId, nowIso } from '../db'
-import { nowTime, today, whenText } from '../lib/dates'
 import { deletePhotos } from '../lib/photos'
 import { improveWithRules } from '../lib/improve'
-import { DateField, TimeField } from '../pickers'
 import { useApp, type Route } from '../store'
-import type { Note as NoteT } from '../types'
+import { BannerPicker, SceneCard } from '../banners'
+import { Icon } from '../art'
+import { bannerPhoto, type Note as NoteT } from '../types'
 import { BackButton, BreakdownView, Btn, Loading, FeelingBadge, FeelingPicker, PhotoGrid, PhotoPicker, ShareToggle } from '../ui'
+
+/** The card fits about four lines. Longer notes are also shown in full below it. */
+const LONG = 45
 
 /** Delete a note, plus its photos and story when no other note uses them. */
 export async function deleteNote(n: NoteT) {
   await db.transaction('rw', db.notes, db.entries, db.photos, async () => {
     await db.notes.delete(n.id)
     const rest = await db.notes.toArray()
-    await deletePhotos(n.photoIds.filter((p) => !rest.some((r) => r.photoIds.includes(p))))
+    await deletePhotos([...n.photoIds, bannerPhoto(n) ?? ''].filter((p) => p && !rest.some((r) => r.photoIds.includes(p))))
     if (n.entryId && !rest.some((r) => r.entryId === n.entryId)) await db.entries.delete(n.entryId)
   })
 }
@@ -23,7 +26,8 @@ export function Note({ id, from }: { id: string; from: Route['name'] }) {
   const { go, say, w, paired } = useApp()
   const n = useLiveQuery(async () => (await db.notes.get(id)) ?? null, [id])
   const entry = useLiveQuery(() => (n?.entryId ? db.entries.get(n.entryId) : undefined), [n?.entryId])
-  const [edit, setEdit] = useState<{ raw: string; date: string; time: string; photoIds: string[]; initial: string[] } | null>(null)
+  const [edit, setEdit] = useState<{ raw: string; photoIds: string[]; initial: string[] } | null>(null)
+  const [picking, setPicking] = useState(false)
   const back = () => go({ name: from } as Route)
 
   if (!n) return <main className="screen tight"><BackButton onClick={back} />{n === null ? <p className="card">This note was deleted.</p> : <Loading label="Opening the note" />}</main>
@@ -32,7 +36,15 @@ export function Note({ id, from }: { id: string; from: Route['name'] }) {
   const story = entry ? (entry.useOriginal ? entry.original : entry.cleaned ?? entry.original) : undefined
   const facts = `${n.topic}, ${n.source === 'said' ? `${w.subj} said it` : 'my guess'}`
 
-  const startEdit = () => setEdit({ raw: entry?.original ?? '', date: n.happenedOn ?? today(), time: n.happenedOn ? n.happenedAt ?? '' : nowTime(), photoIds: n.photoIds, initial: n.photoIds })
+  const saveBanner = async (banner: string | undefined) => {
+    const old = bannerPhoto(n)
+    if (banner === n.banner) return
+    await patch({ banner })
+    if (old) await deletePhotos([old])
+    say('Banner saved', 'ok')
+  }
+
+  const startEdit = () => setEdit({ raw: entry?.original ?? '', photoIds: n.photoIds, initial: n.photoIds })
   const cancelEdit = async () => { await deletePhotos(edit!.photoIds.filter((p) => !edit!.initial.includes(p))); setEdit(null) }
   const saveEdit = async () => {
     const e = edit!
@@ -43,7 +55,7 @@ export function Note({ id, from }: { id: string; from: Route['name'] }) {
       await db.entries.put({ id: entryId, original: raw, cleaned: r.cleaned, useOriginal: entry?.useOriginal ?? false, breakdown: r.breakdown, aiState: 'none', createdAt: entry?.createdAt ?? nowIso() })
     }
     await deletePhotos(e.initial.filter((p) => !e.photoIds.includes(p)))
-    await patch({ happenedOn: e.date || undefined, happenedAt: e.time || undefined, photoIds: e.photoIds, entryId: raw ? entryId : n.entryId })
+    await patch({ photoIds: e.photoIds, entryId: raw ? entryId : n.entryId })
     setEdit(null)
     say('Note saved', 'ok', 'note')
   }
@@ -51,11 +63,15 @@ export function Note({ id, from }: { id: string; from: Route['name'] }) {
   return (
     <main className="screen tight">
       <BackButton onClick={back} />
-      <header>
-        <h1 className="h1 mid">{n.text}</h1>
-        <p className="on-bg" style={{ marginTop: 12 }}>{facts}</p>
-        <p className="on-bg small">{n.happenedOn ? whenText(n.happenedOn, n.happenedAt) : 'No date added'}</p>
-      </header>
+      <SceneCard n={n} big>
+        <header className="scene-text">
+          <h1 className="scene-title">{n.text}</h1>
+          <p className="small">{facts}</p>
+        </header>
+        <span className="scene-end"><button type="button" className="banner-edit" onClick={() => setPicking(true)}><Icon name="picture" size={18} />Banner</button></span>
+      </SceneCard>
+      {n.text.length > LONG && <p className="card big-text">{n.text}</p>}
+      {picking && <BannerPicker n={n} meta={facts} onSave={saveBanner} onClose={() => setPicking(false)} />}
       {!edit && <PhotoGrid ids={n.photoIds} />}
       <section className="card">
       <FeelingPicker value={n.feeling} onPick={(feeling) => patch({ feeling })} />
@@ -93,10 +109,6 @@ export function Note({ id, from }: { id: string; from: Route['name'] }) {
           <label className="lbl">What happened?
             <textarea className="field" value={edit.raw} onChange={(e) => setEdit({ ...edit, raw: e.target.value })} />
           </label>
-          <div className="grid2">
-            <DateField label="Date" optional value={edit.date} onChange={(date) => setEdit({ ...edit, date })} />
-            <TimeField label="Time" value={edit.time} onChange={(time) => setEdit({ ...edit, time })} />
-          </div>
           <PhotoPicker ids={edit.photoIds} onChange={(photoIds) => setEdit({ ...edit, photoIds })} />
           <Btn working="Saving" onClick={saveEdit}>Improve and save</Btn>
           <button className="btn plain" onClick={cancelEdit}>Cancel</button>
@@ -115,11 +127,13 @@ export function TheirNote({ id, from }: { id: string; from: Route['name'] }) {
   return (
     <main className="screen tight">
       <BackButton onClick={back} />
-      <header>
-        <h1 className="h1 mid">{n.text}</h1>
-        <p className="on-bg" style={{ marginTop: 12 }}>{n.topic}, shared by {w.name}</p>
-        <p className="on-bg small">{n.happenedOn ? whenText(n.happenedOn, n.happenedAt) : 'No date added'}</p>
-      </header>
+      <SceneCard n={n} big>
+        <header className="scene-text">
+          <h1 className="scene-title">{n.text}</h1>
+          <p className="small">{n.topic}, shared by {w.name}</p>
+        </header>
+      </SceneCard>
+      {n.text.length > LONG && <p className="card big-text">{n.text}</p>}
       <PhotoGrid ids={n.photoIds} />
       <section className="card" style={{ alignItems: 'flex-start' }}>
         <FeelingBadge feeling={n.feeling} />
